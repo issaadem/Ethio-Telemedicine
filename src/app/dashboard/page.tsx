@@ -13,6 +13,7 @@ interface Appointment {
   status: string
   patient_id: string
   profiles: { full_name: string } | null
+  reason: string | null
 }
 
 export default function DoctorDashboard() {
@@ -36,7 +37,7 @@ export default function DoctorDashboard() {
       }
       const { data, error } = await supabase
         .from("appointments")
-        .select(`id, scheduled_at, status, patient_id, profiles ( full_name )`)
+        .select(`id, scheduled_at, status, patient_id, reason, profiles ( full_name )`)
         .eq("doctor_id", user.id)
         .order("scheduled_at", { ascending: true })
       if (!active) return
@@ -76,6 +77,7 @@ export default function DoctorDashboard() {
             <div className="min-w-0">
               <p className="font-semibold truncate">{appt.profiles?.full_name}</p>
               <p className="text-xs text-ink/60 mt-1">{formatWhen(appt.scheduled_at)}</p>
+              {appt.reason && <p className="mt-2 rounded-xl bg-tile px-3 py-2 text-sm text-ink/80">{appt.reason}</p>}
               <div className="mt-2">
                 <StatusBadge status={appt.status} />
               </div>

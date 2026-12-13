@@ -24,6 +24,7 @@ import NavBar from "@/components/NavBar"
 import Footer from "@/components/PublicFooter"
 import ThemeToggle from "@/components/ThemeToggle"
 import LoadingSpinner from "@/components/LoadingSpinner"
+import AssistantWidget from "@/components/assistant/AssistantWidget"
 
 interface NavItem {
   href: string
@@ -106,7 +107,11 @@ function SidebarBody({
 
   return (
     <>
-      <div className={`flex ${compact ? "flex-col items-center gap-3" : "items-center justify-between gap-2"} px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-4`}>
+      <div
+        className={`flex ${
+          compact ? "flex-col items-center gap-3" : "items-center justify-between gap-2"
+        } px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-4`}
+      >
         <Link href="/" onClick={onNavigate} className="flex items-center gap-2 min-w-0">
           <span className="w-8 h-8 rounded-full bg-primary shrink-0" />
           {!compact && <span className="font-serif font-bold text-lg tracking-tight truncate">Ethio Telemedicine</span>}
@@ -160,9 +165,9 @@ function SidebarBody({
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const { loading, role } = useAuth()
+  const pathname = usePathname()
   const collapsed = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
   const [mobileOpen, setMobileOpen] = useState(false)
-  const pathname = usePathname()
   const inCall = pathname.startsWith("/call/")
 
   if (loading) return <LoadingSpinner label="Loading..." />
@@ -224,14 +229,20 @@ export default function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <div className={`${inCall ? "hidden" : "md:hidden"} sticky top-0 z-30 flex items-center gap-3 bg-surface border-b border-border px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]`}>
+        <div
+          className={`${
+            inCall ? "hidden" : "md:hidden"
+          } sticky top-0 z-30 flex items-center gap-3 bg-surface border-b border-border px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]`}
+        >
           <button type="button" onClick={() => setMobileOpen(true)} aria-label="Open menu" className={iconButton}>
             <Menu className="w-5 h-5" />
           </button>
           <span className="font-serif font-bold tracking-tight">Ethio Telemedicine</span>
         </div>
-        <main className="flex-1">{children}</main>
+        <main className={`flex-1 ${inCall ? "" : "pb-20 md:pb-0"}`}>{children}</main>
       </div>
+
+      <AssistantWidget />
     </div>
   )
 }
