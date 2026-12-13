@@ -1,9 +1,11 @@
 "use client"
+import { useLang } from "@/lib/useLang"
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
 import { useRequireRole } from "@/lib/useRequireRole"
 import LoadingSpinner from "@/components/LoadingSpinner"
 import { FilterTabs, JoinCallLink, StatusBadge, type StatusFilter } from "@/components/AppointmentUI"
+import { Specialty } from "@/components/T"
 import { formatWhen, sortUpcomingFirst } from "@/lib/appointments"
 
 interface Appointment {
@@ -15,6 +17,7 @@ interface Appointment {
 
 export default function MyAppointmentsPage() {
   const allowed = useRequireRole(["patient"])
+  const { t } = useLang()
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
@@ -46,23 +49,23 @@ export default function MyAppointmentsPage() {
     }
   }, [allowed])
 
-  if (!allowed) return <LoadingSpinner label="Checking access..." />
-  if (loading) return <LoadingSpinner label="Loading your appointments..." />
+  if (!allowed) return <LoadingSpinner label={t("Checking access...", "ፈቃድ እየተረጋገጠ ነው...")} />
+  if (loading) return <LoadingSpinner label={t("Loading your appointments...", "ቀጠሮዎችዎ እየተጫኑ ነው...")} />
   if (error) return <p className="max-w-3xl mx-auto px-4 py-8 text-red-600">{error}</p>
 
   const visible = sortUpcomingFirst(filter === "all" ? appointments : appointments.filter((a) => a.status === filter))
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 md:py-12">
-      <h1 className="text-2xl md:text-3xl font-bold mb-4">My Appointments</h1>
+      <h1 className="text-2xl md:text-3xl font-bold mb-4">{t("My Appointments", "ቀጠሮዎቼ")}</h1>
       <FilterTabs items={appointments} value={filter} onChange={setFilter} />
       <div className="space-y-3 mt-4">
         {visible.map((appt) => (
           <div key={appt.id} className="card border-l-4 border-l-primary p-4 flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="font-semibold truncate">{appt.doctors?.profiles?.full_name}</p>
-              <p className="text-sm text-primary truncate">{appt.doctors?.specialties?.name}</p>
-              <p className="text-xs text-ink/60 mt-1">{formatWhen(appt.scheduled_at)}</p>
+              <p className="text-sm text-primary truncate"><Specialty name={appt.doctors?.specialties?.name} /></p>
+              <p className="text-xs text-ink/60 mt-1">{formatWhen(appt.scheduled_at, t("en-US", "am-ET"))}</p>
               <div className="mt-2">
                 <StatusBadge status={appt.status} />
               </div>
@@ -72,7 +75,7 @@ export default function MyAppointmentsPage() {
         ))}
         {visible.length === 0 && (
           <p className="text-ink/60 text-sm py-6 text-center">
-            {filter === "all" ? "No appointments yet." : `No ${filter} appointments.`}
+            {filter === "all" ? t("No appointments yet.", "እስካሁን ቀጠሮ የለም") : t(`No ${filter} appointments.`, "በዚህ ምድብ ቀጠሮ የለም")}
           </p>
         )}
       </div>

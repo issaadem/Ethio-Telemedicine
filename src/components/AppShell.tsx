@@ -23,32 +23,35 @@ import { useAuth, type Role } from "@/components/AuthProvider"
 import NavBar from "@/components/NavBar"
 import Footer from "@/components/PublicFooter"
 import ThemeToggle from "@/components/ThemeToggle"
+import LanguageToggle from "@/components/LanguageToggle"
+import { useLang } from "@/lib/useLang"
 import LoadingSpinner from "@/components/LoadingSpinner"
 import AssistantWidget from "@/components/assistant/AssistantWidget"
 
 interface NavItem {
   href: string
   label: string
+  am: string
   icon: LucideIcon
 }
 
 const navByRole: Record<Role, NavItem[]> = {
   patient: [
-    { href: "/", label: "Home", icon: LayoutDashboard },
-    { href: "/doctors", label: "Doctors", icon: Stethoscope },
-    { href: "/book", label: "Book Appointment", icon: CalendarPlus },
-    { href: "/my-appointments", label: "My Appointments", icon: CalendarCheck },
-    { href: "/records", label: "Records", icon: FileText },
-    { href: "/symptom-check", label: "Symptom Checker", icon: MessageCircle },
-    { href: "/voice-check", label: "Voice Checker", icon: Mic },
+    { href: "/", label: "Home", am: "መነሻ", icon: LayoutDashboard },
+    { href: "/doctors", label: "Doctors", am: "ሐኪሞች", icon: Stethoscope },
+    { href: "/book", label: "Book Appointment", am: "ቀጠሮ ይያዙ", icon: CalendarPlus },
+    { href: "/my-appointments", label: "My Appointments", am: "ቀጠሮዎቼ", icon: CalendarCheck },
+    { href: "/records", label: "Records", am: "የሕክምና መዝገብ", icon: FileText },
+    { href: "/symptom-check", label: "Symptom Checker", am: "የሕመም ምልክት መፈተሻ", icon: MessageCircle },
+    { href: "/voice-check", label: "Voice Checker", am: "በድምፅ መፈተሻ", icon: Mic },
   ],
   doctor: [
-    { href: "/", label: "Home", icon: LayoutDashboard },
-    { href: "/dashboard", label: "Appointments", icon: CalendarCheck },
+    { href: "/", label: "Home", am: "መነሻ", icon: LayoutDashboard },
+    { href: "/dashboard", label: "Appointments", am: "ቀጠሮዎች", icon: CalendarCheck },
   ],
   admin: [
-    { href: "/", label: "Home", icon: LayoutDashboard },
-    { href: "/admin", label: "Admin Dashboard", icon: ShieldCheck },
+    { href: "/", label: "Home", am: "መነሻ", icon: LayoutDashboard },
+    { href: "/admin", label: "Admin Dashboard", am: "የአስተዳዳሪ ዳሽቦርድ", icon: ShieldCheck },
   ],
 }
 
@@ -96,6 +99,7 @@ function SidebarBody({
 }) {
   const pathname = usePathname()
   const router = useRouter()
+  const { t } = useLang()
   const { role, fullName } = useAuth()
   const items = role ? navByRole[role] : []
 
@@ -127,14 +131,14 @@ function SidebarBody({
               key={item.href}
               href={item.href}
               onClick={onNavigate}
-              title={compact ? item.label : undefined}
-              aria-label={item.label}
+              title={compact ? t(item.label, item.am) : undefined}
+              aria-label={t(item.label, item.am)}
               className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                 compact ? "justify-center" : ""
               } ${active ? "bg-primary text-white" : "text-ink/70 hover:bg-tile hover:text-ink"}`}
             >
               <item.icon className="w-5 h-5 shrink-0" />
-              {!compact && <span className="truncate">{item.label}</span>}
+              {!compact && <span className="truncate">{t(item.label, item.am)}</span>}
             </Link>
           )
         })}
@@ -143,20 +147,21 @@ function SidebarBody({
       <div className="border-t border-border p-3 space-y-2">
         {!compact && fullName && <p className="px-3 text-xs text-ink/50 truncate">{fullName}</p>}
         <div className={`flex items-center ${compact ? "justify-center" : "justify-between px-3"}`}>
-          {!compact && <span className="text-sm text-ink/70">Theme</span>}
+          {!compact && <span className="text-sm text-ink/70">{t("Theme", "ገጽታ")}</span>}
           <ThemeToggle />
         </div>
+        {!compact && <LanguageToggle />}
         <button
           type="button"
           onClick={handleLogout}
-          title={compact ? "Log Out" : undefined}
-          aria-label="Log Out"
+          title={compact ? t("Log Out", "ይውጡ") : undefined}
+          aria-label={t("Log Out", "ይውጡ")}
           className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink/70 hover:bg-tile hover:text-red-600 transition-colors ${
             compact ? "justify-center" : ""
           }`}
         >
           <LogOut className="w-5 h-5 shrink-0" />
-          {!compact && <span>Log Out</span>}
+          {!compact && <span>{t("Log Out", "ይውጡ")}</span>}
         </button>
       </div>
     </>
@@ -166,6 +171,7 @@ function SidebarBody({
 export default function AppShell({ children }: { children: ReactNode }) {
   const { loading, role } = useAuth()
   const pathname = usePathname()
+  const { t } = useLang()
   const collapsed = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
   const [mobileOpen, setMobileOpen] = useState(false)
   const inCall = pathname.startsWith("/call/")
@@ -198,8 +204,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => setCollapsed(!collapsed)}
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-label={collapsed ? t("Expand sidebar", "ማውጫውን ዘርጋ") : t("Collapse sidebar", "ማውጫውን አጥብብ")}
+              title={collapsed ? t("Expand sidebar", "ማውጫውን ዘርጋ") : t("Collapse sidebar", "ማውጫውን አጥብብ")}
               className={iconButton}
             >
               {collapsed ? <PanelLeftOpen className="w-5 h-5" /> : <PanelLeftClose className="w-5 h-5" />}
@@ -221,7 +227,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           compact={false}
           onNavigate={() => setMobileOpen(false)}
           headerAction={
-            <button type="button" onClick={() => setMobileOpen(false)} aria-label="Close menu" className={iconButton}>
+            <button type="button" onClick={() => setMobileOpen(false)} aria-label={t("Close menu", "ማውጫውን ዝጋ")} className={iconButton}>
               <X className="w-5 h-5" />
             </button>
           }
@@ -234,10 +240,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
             inCall ? "hidden" : "md:hidden"
           } sticky top-0 z-30 flex items-center gap-3 bg-surface border-b border-border px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]`}
         >
-          <button type="button" onClick={() => setMobileOpen(true)} aria-label="Open menu" className={iconButton}>
+          <button type="button" onClick={() => setMobileOpen(true)} aria-label={t("Open menu", "ማውጫውን ክፈት")} className={iconButton}>
             <Menu className="w-5 h-5" />
           </button>
           <span className="font-serif font-bold tracking-tight">Ethio Telemedicine</span>
+          <span className="ml-auto"><LanguageToggle /></span>
         </div>
         <main className={`flex-1 ${inCall ? "" : "pb-20 md:pb-0"}`}>{children}</main>
       </div>

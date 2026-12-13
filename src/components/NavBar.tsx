@@ -3,9 +3,12 @@ import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { LogIn, Menu, Stethoscope, X } from "lucide-react"
 import ThemeToggle from "@/components/ThemeToggle"
+import LanguageToggle from "@/components/LanguageToggle"
+import { useLang } from "@/lib/useLang"
 
 export default function NavBar() {
   const [open, setOpen] = useState(false)
+  const { t } = useLang()
   const menuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -38,15 +41,20 @@ export default function NavBar() {
         </Link>
 
         <div className="hidden md:flex items-center gap-6 text-sm">
-          <Link href="/doctors" className="hover:text-primary transition-colors whitespace-nowrap">Our Doctors</Link>
-          <Link href="/login" className="hover:text-primary transition-colors whitespace-nowrap">Log In</Link>
+          <Link href="/doctors" className="hover:text-primary transition-colors whitespace-nowrap">{t("Our Doctors", "ሐኪሞቻችን")}</Link>
+          <Link href="/login" className="hover:text-primary transition-colors whitespace-nowrap">{t("Log In", "ይግቡ")}</Link>
+          <LanguageToggle />
           <ThemeToggle />
           <Link
             href="/signup"
             className="btn-animated bg-primary hover:bg-primary-dark text-white px-6 py-2.5 rounded-full font-medium whitespace-nowrap"
           >
-            Sign Up
+            {t("Sign Up", "ይመዝገቡ")}
           </Link>
+        </div>
+
+        <div className="ml-auto md:hidden">
+          <LanguageToggle />
         </div>
 
         <div ref={menuRef} className="relative md:hidden">
@@ -70,11 +78,11 @@ export default function NavBar() {
           >
             <Link href="/doctors" onClick={() => setOpen(false)} className={itemClass}>
               <Stethoscope className="w-5 h-5 text-primary" />
-              Our Doctors
+              {t("Our Doctors", "ሐኪሞቻችን")}
             </Link>
             <Link href="/login" onClick={() => setOpen(false)} className={itemClass}>
               <LogIn className="w-5 h-5 text-primary" />
-              Log In
+              {t("Log In", "ይግቡ")}
             </Link>
             <div className="px-1 pt-1">
               <Link
@@ -82,11 +90,11 @@ export default function NavBar() {
                 onClick={() => setOpen(false)}
                 className="btn-animated block w-full rounded-full bg-primary hover:bg-primary-dark text-white text-center text-sm font-medium py-3"
               >
-                Sign Up
+                {t("Sign Up", "ይመዝገቡ")}
               </Link>
             </div>
             <div className="mt-2 flex items-center justify-between border-t border-border px-3 pt-3 pb-1">
-              <span className="text-sm text-ink/70">Theme</span>
+              <span className="text-sm text-ink/70">{t("Theme", "ገጽታ")}</span>
               <ThemeToggle />
             </div>
           </div>

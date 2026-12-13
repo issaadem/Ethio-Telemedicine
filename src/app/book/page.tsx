@@ -1,4 +1,6 @@
 "use client"
+import { useLang } from "@/lib/useLang"
+import { Specialty, specialtyName } from "@/components/T"
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { Loader2 } from "lucide-react"
@@ -34,6 +36,7 @@ const inputClass =
   "w-full rounded-xl border border-border bg-surface px-4 py-3 text-base text-ink transition-colors focus:border-primary focus:outline-none"
 
 export default function BookAppointmentPage() {
+  const { t, lang } = useLang()
   const allowed = useRequireRole(["patient"])
   const rawDraft = useSyncExternalStore(subscribeDraft, getDraftSnapshot, getServerDraftSnapshot)
   const draft = useMemo(() => parseDraft(rawDraft), [rawDraft])
@@ -96,7 +99,7 @@ export default function BookAppointmentPage() {
 
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
-      fail("You must be logged in to book an appointment.")
+      fail(t("You must be logged in to book an appointment.", "ቀጠሮ ለመያዝ መጀመሪያ ይግቡ"))
       return
     }
 
@@ -109,7 +112,7 @@ export default function BookAppointmentPage() {
       (r) => new Date(r.slot_at).getTime() === when.getTime()
     )
     if (!stillFree) {
-      fail("That time is no longer available. Please choose another time.")
+      fail(t("That time is no longer available. Please choose another time.", "ይህ ሰዓት ተይዟል ሌላ ሰዓት ይምረጡ"))
       return
     }
 
@@ -128,8 +131,8 @@ export default function BookAppointmentPage() {
     if (apptError || !appointment) {
       fail(
         apptError?.code === "23505"
-          ? "That time was just taken. Please choose another time."
-          : apptError?.message || "Could not create the appointment."
+          ? t("That time was just taken. Please choose another time.", "ይህ ሰዓት አሁን ተወስዷል ሌላ ሰዓት ይምረጡ")
+          : apptError?.message || t("Could not create the appointment.", "ቀጠሮውን መያዝ አልተቻለም")
       )
       return
     }
@@ -144,7 +147,7 @@ export default function BookAppointmentPage() {
 
     if (!result.success) {
       await supabase.from("appointments").update({ status: "cancelled" }).eq("id", appointment.id)
-      fail(result.error || "Payment failed. Please try again.")
+      fail(result.error || t("Payment failed. Please try again.", "ክፍያው አልተሳካም እንደገና ይሞክሩ"))
       return
     }
 
@@ -153,20 +156,18 @@ export default function BookAppointmentPage() {
     setStep("done")
   }
 
-  if (!allowed) return <LoadingSpinner label="Checking access..." />
+  if (!allowed) return <LoadingSpinner label={t("Checking access...", "ፈቃድ እየተረጋገጠ ነው...")} />
 
   if (step === "done") {
     return (
       <div className="max-w-md mx-auto px-4 sm:px-6 py-6 md:py-16">
         <div className="card p-6 sm:p-8 text-center">
-          <h1 className="text-xl font-bold mb-2">Appointment booked and paid!</h1>
-          <p className="text-ink/70 mb-5">We will notify you once the doctor confirms.</p>
+          <h1 className="text-xl font-bold mb-2">{t("Appointment booked and paid!", "ቀጠሮው ተይዞ ክፍያ ተፈጽሟል!")}</h1>
+          <p className="text-ink/70 mb-5">{t("We will notify you once the doctor confirms.", "ሐኪሙ ሲያረጋግጥ እናሳውቅዎታለን")}</p>
           <Link
             href="/my-appointments"
             className="btn-animated inline-block rounded-full bg-primary px-6 py-3 text-sm font-medium text-white hover:bg-primary-dark"
-          >
-            View my appointments
-          </Link>
+          >{t("View my appointments", "ቀጠሮዎቼን ይመልከቱ")}</Link>
         </div>
       </div>
     )
@@ -175,40 +176,38 @@ export default function BookAppointmentPage() {
   if (step === "paying") {
     return (
       <div className="max-w-md mx-auto px-4 sm:px-6 py-6 md:py-16">
-        <div className="card p-8 text-center text-ink/70">Processing payment...</div>
+        <div className="card p-8 text-center text-ink/70">{t("Processing payment...", "ክፍያ እየተፈጸመ ነው...")}</div>
       </div>
     )
   }
 
-  const payLabel = `Pay ${CONSULTATION_FEE} ETB`
+  const payLabel = t(`Pay ${CONSULTATION_FEE} ETB`, `${CONSULTATION_FEE} ብር ይክፈሉ`)
 
   if (draft) {
     return (
       <div className="max-w-md mx-auto px-4 sm:px-6 py-6 md:py-16">
         <div className="card p-5 sm:p-8">
-          <h1 className="text-2xl font-bold mb-1">Confirm your appointment</h1>
-          <p className="text-ink/60 text-sm mb-5">Prepared by the assistant. Check the details, then pay.</p>
+          <h1 className="text-2xl font-bold mb-1">{t("Confirm your appointment", "ቀጠሮዎን ያረጋግጡ")}</h1>
+          <p className="text-ink/60 text-sm mb-5">{t("Prepared by the assistant. Check the details, then pay.", "በረዳቱ የተዘጋጀ ነው ዝርዝሩን አረጋግጠው ይክፈሉ")}</p>
           <dl className="space-y-2 text-sm mb-5">
             <div className="flex justify-between gap-3">
-              <dt className="text-ink/60">Doctor</dt>
+              <dt className="text-ink/60">{t("Doctor", "ሐኪም")}</dt>
               <dd className="text-right font-medium">{draft.doctorName}</dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-ink/60">Specialty</dt>
-              <dd className="text-right font-medium">{draft.specialty}</dd>
+              <dt className="text-ink/60">{t("Specialty", "ስፔሻሊቲ")}</dt>
+              <dd className="text-right font-medium"><Specialty name={draft.specialty} /></dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-ink/60">Date and time</dt>
-              <dd className="text-right font-medium">{formatSlot(draft.slotAt, "en")}</dd>
+              <dt className="text-ink/60">{t("Date and time", "ቀንና ሰዓት")}</dt>
+              <dd className="text-right font-medium">{formatSlot(draft.slotAt, lang)}</dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-ink/60">Fee</dt>
-              <dd className="text-right font-medium">{CONSULTATION_FEE} ETB</dd>
+              <dt className="text-ink/60">{t("Fee", "ክፍያ")}</dt>
+              <dd className="text-right font-medium">{CONSULTATION_FEE} {t("ETB", "ብር")}</dd>
             </div>
           </dl>
-          <label htmlFor="draft-reason" className="mb-1.5 block text-sm font-medium">
-            What is the problem?
-          </label>
+          <label htmlFor="draft-reason" className="mb-1.5 block text-sm font-medium">{t("What is the problem?", "ችግርዎ ምንድን ነው?")}</label>
           <textarea
             id="draft-reason"
             value={draftReason}
@@ -217,7 +216,7 @@ export default function BookAppointmentPage() {
             rows={3}
             className={inputClass}
           />
-          <p className="mt-1 mb-4 text-xs text-ink/50">The doctor will read this before accepting your appointment.</p>
+          <p className="mt-1 mb-4 text-xs text-ink/50">{t("The doctor will read this before accepting your appointment.", "ሐኪሙ ቀጠሮዎን ከመቀበሉ በፊት ይህን ያነባል")}</p>
           {error && (
             <p role="alert" className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
               {error}
@@ -240,9 +239,7 @@ export default function BookAppointmentPage() {
               setError("")
             }}
             className="mt-3 w-full text-center text-sm text-primary hover:underline"
-          >
-            Choose a different time
-          </button>
+          >{t("Choose a different time", "ሌላ ሰዓት ይምረጡ")}</button>
         </div>
       </div>
     )
@@ -253,13 +250,13 @@ export default function BookAppointmentPage() {
   return (
     <div className="max-w-md mx-auto px-4 sm:px-6 py-6 md:py-16">
       <div className="card p-5 sm:p-8">
-        <h1 className="text-2xl font-bold mb-1">Book an Appointment</h1>
-        <p className="text-ink/60 mb-6">Consultation fee: {CONSULTATION_FEE} ETB</p>
+        <h1 className="text-2xl font-bold mb-1">{t("Book an Appointment", "ቀጠሮ ይያዙ")}</h1>
+        <p className="text-ink/60 mb-6">{t("Consultation fee", "የምክክር ክፍያ")}: {CONSULTATION_FEE} {t("ETB", "ብር")}</p>
         <form
           onSubmit={(e) => {
             e.preventDefault()
             if (!doctorId || !slotAt) {
-              setError("Please choose a doctor, a day and a time.")
+              setError(t("Please choose a doctor, a day and a time.", "ሐኪም ቀን እና ሰዓት ይምረጡ"))
               return
             }
             bookAndPay({ doctorId, slotAt, reason })
@@ -275,10 +272,10 @@ export default function BookAppointmentPage() {
             className={inputClass}
             required
           >
-            <option value="">Select a doctor</option>
+            <option value="">{t("Select a doctor", "ሐኪም ይምረጡ")}</option>
             {doctors.map((doc) => (
               <option key={doc.id} value={doc.id}>
-                {doc.profiles?.full_name} - {doc.specialties?.name}
+                {doc.profiles?.full_name} - {specialtyName(doc.specialties?.name, lang)}
               </option>
             ))}
           </select>
@@ -296,9 +293,9 @@ export default function BookAppointmentPage() {
           />
           {doctorId && day && (
             <div>
-              {slotsLoading && <p className="text-sm text-ink/60">Checking free times...</p>}
+              {slotsLoading && <p className="text-sm text-ink/60">{t("Checking free times...", "ክፍት ሰዓቶች እየተፈለጉ ነው...")}</p>}
               {!slotsLoading && slots.length === 0 && (
-                <p className="text-sm text-ink/60">No free times on this day. Try another day.</p>
+                <p className="text-sm text-ink/60">{t("No free times on this day. Try another day.", "በዚህ ቀን ክፍት ሰዓት የለም ሌላ ቀን ይሞክሩ")}</p>
               )}
               {!slotsLoading && slots.length > 0 && (
                 <div className="grid grid-cols-3 gap-2">
@@ -322,16 +319,14 @@ export default function BookAppointmentPage() {
             </div>
           )}
           <div>
-            <label htmlFor="reason" className="mb-1.5 block text-sm font-medium">
-              What is the problem? (optional)
-            </label>
+            <label htmlFor="reason" className="mb-1.5 block text-sm font-medium">{t("What is the problem? (optional)", "ችግርዎ ምንድን ነው? (አማራጭ)")}</label>
             <textarea
               id="reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               maxLength={500}
               rows={3}
-              placeholder="The doctor will read this before accepting."
+              placeholder={t("The doctor will read this before accepting.", "ሐኪሙ ከመቀበሉ በፊት ይህን ያነባል")}
               className={inputClass}
             />
           </div>
@@ -346,7 +341,7 @@ export default function BookAppointmentPage() {
             className="btn-animated flex w-full items-center justify-center gap-2 rounded-full bg-primary p-3.5 font-medium text-white hover:bg-primary-dark disabled:opacity-60"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            {"Book & " + payLabel}
+            {t(`Book & Pay ${CONSULTATION_FEE} ETB`, `ይያዙና ${CONSULTATION_FEE} ብር ይክፈሉ`)}
           </button>
         </form>
       </div>

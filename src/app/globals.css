@@ -80,3 +80,10 @@ h1, h2, h3 {
 .hero-enter {
   animation: hero-fade-in 0.7s ease-out both;
 }
+
+/* Amharic typography */
+html:lang(am) body { font-family: var(--font-body), var(--font-ethiopic), sans-serif; line-height: 1.65; }
+html:lang(am) :is(h1, h2, h3, h4, .font-serif) { font-family: var(--font-heading), var(--font-ethiopic), sans-serif; }
+html:lang(am) :is(h1, h2) { font-weight: 800; }
+html:lang(am) :is(h3, h4, button, label, nav a, a.btn-animated) { font-weight: 700; }
+html:lang(am) aside :is(nav a, button) { font-size: 0.95rem; }

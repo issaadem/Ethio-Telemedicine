@@ -1,4 +1,5 @@
 "use client"
+import { useLang } from "@/lib/useLang"
 import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { CalendarCheck, FileText, Mic, Stethoscope, type LucideIcon } from "lucide-react"
@@ -9,6 +10,19 @@ interface Appt {
   id: string
   scheduled_at: string
   status: string
+}
+
+const AM: Record<string, string> = {
+  "Doctors": "ሐኪሞች",
+  "Browse specialists": "ስፔሻሊስቶችን ይመልከቱ",
+  "My Appointments": "ቀጠሮዎቼ",
+  "Upcoming and past": "የሚመጡና ያለፉ",
+  "Voice Checker": "በድምፅ መፈተሻ",
+  "Speak in Amharic": "በአማርኛ ይናገሩ",
+  "My Records": "የሕክምና መዝገቤ",
+  "History and prescriptions": "ታሪክና የመድኃኒት ማዘዣ",
+  "pending": "በመጠባበቅ ላይ",
+  "confirmed": "የተረጋገጠ"
 }
 
 const primaryButton =
@@ -24,10 +38,11 @@ const patientTiles: { label: string; desc: string; href: string; icon: LucideIco
 ]
 
 function Hero({ eyebrow, text, children }: { eyebrow: string; text: string; children: ReactNode }) {
+  const { t } = useLang()
   return (
     <section className="card hero-enter p-5 sm:p-8 md:p-12 mb-5 md:mb-8">
       <p className="text-accent font-semibold mb-2">{eyebrow}</p>
-      <h1 className="text-2xl sm:text-3xl md:text-5xl font-bold leading-tight mb-3">Welcome to Ethio Hospital</h1>
+      <h1 className="text-2xl sm:text-3xl md:text-5xl font-bold leading-tight mb-3">{t("Welcome to Ethio Hospital", "ወደ ኢትዮ ሆስፒታል እንኳን ደህና መጡ")}</h1>
       <p className="text-sm md:text-base text-ink/60 max-w-xl mb-5 md:mb-8">{text}</p>
       <div className="flex flex-wrap gap-3">{children}</div>
     </section>
@@ -35,6 +50,7 @@ function Hero({ eyebrow, text, children }: { eyebrow: string; text: string; chil
 }
 
 function PatientDashboard({ userId, firstName }: { userId: string; firstName: string }) {
+  const { t } = useLang()
   const [next, setNext] = useState<Appt | null>(null)
   const [loaded, setLoaded] = useState(false)
 
@@ -61,31 +77,31 @@ function PatientDashboard({ userId, firstName }: { userId: string; firstName: st
   return (
     <>
       <Hero
-        eyebrow={`Hello, ${firstName}`}
-        text="Book a video consultation with an Ethio Hospital specialist, or describe your symptoms in Amharic or English and get guided to the right care."
+        eyebrow={t(`Hello, ${firstName}`, `ሰላም ${firstName}`)}
+        text={t("Book a video consultation with an Ethio Hospital specialist, or describe your symptoms in Amharic or English and get guided to the right care.", "ከኢትዮ ሆስፒታል ስፔሻሊስት ጋር የቪዲዮ ምክክር ይያዙ ወይም ምልክቶችዎን በአማርኛ ወይም በእንግሊዝኛ ገልጸው ወደ ትክክለኛው ሕክምና ይመሩ")}
       >
-        <Link href="/book" className={primaryButton}>Book Appointment</Link>
-        <Link href="/symptom-check" className={outlineButton}>Symptom Checker</Link>
+        <Link href="/book" className={primaryButton}>{t("Book Appointment", "ቀጠሮ ይያዙ")}</Link>
+        <Link href="/symptom-check" className={outlineButton}>{t("Symptom Checker", "የሕመም ምልክት መፈተሻ")}</Link>
       </Hero>
 
       <section className="card p-4 sm:p-6 mb-5 md:mb-8">
-        <h2 className="text-lg font-bold mb-3">Next appointment</h2>
-        {!loaded && <p className="text-sm text-ink/50">Checking your schedule...</p>}
+        <h2 className="text-lg font-bold mb-3">{t("Next appointment", "ቀጣይ ቀጠሮ")}</h2>
+        {!loaded && <p className="text-sm text-ink/50">{t("Checking your schedule...", "መርሐ ግብርዎ እየታየ ነው...")}</p>}
         {loaded && next && (
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="font-semibold">{new Date(next.scheduled_at).toLocaleString()}</p>
+              <p className="font-semibold">{new Date(next.scheduled_at).toLocaleString(t("en-US", "am-ET"))}</p>
               <span className="inline-block mt-2 text-xs font-medium px-3 py-1 rounded-full bg-tile text-ink/70">
-                {next.status}
+                {t(next.status, AM[next.status])}
               </span>
             </div>
-            <Link href="/my-appointments" className={outlineButton}>View Appointments</Link>
+            <Link href="/my-appointments" className={outlineButton}>{t("View Appointments", "ቀጠሮዎችን ይመልከቱ")}</Link>
           </div>
         )}
         {loaded && !next && (
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <p className="text-sm text-ink/60">You have no upcoming appointments.</p>
-            <Link href="/book" className="text-sm font-medium text-primary hover:underline">Book one now</Link>
+            <p className="text-sm text-ink/60">{t("You have no upcoming appointments.", "የሚመጣ ቀጠሮ የለዎትም")}</p>
+            <Link href="/book" className="text-sm font-medium text-primary hover:underline">{t("Book one now", "አሁን ይያዙ")}</Link>
           </div>
         )}
       </section>
@@ -97,8 +113,8 @@ function PatientDashboard({ userId, firstName }: { userId: string; firstName: st
               <tile.icon className="w-5 h-5 text-primary" />
             </span>
             <div>
-              <p className="font-semibold text-sm">{tile.label}</p>
-              <p className="text-xs text-ink/50">{tile.desc}</p>
+              <p className="font-semibold text-sm">{t(tile.label, AM[tile.label])}</p>
+              <p className="text-xs text-ink/50">{t(tile.desc, AM[tile.desc])}</p>
             </div>
           </Link>
         ))}
@@ -108,6 +124,7 @@ function PatientDashboard({ userId, firstName }: { userId: string; firstName: st
 }
 
 function DoctorDashboard({ userId, firstName }: { userId: string; firstName: string }) {
+  const { t } = useLang()
   const [counts, setCounts] = useState<{ pending: number; upcoming: number } | null>(null)
 
   useEffect(() => {
@@ -133,19 +150,19 @@ function DoctorDashboard({ userId, firstName }: { userId: string; firstName: str
   return (
     <>
       <Hero
-        eyebrow={`Hello, Dr. ${firstName}`}
-        text="Review appointment requests, confirm your schedule, join video calls and write prescriptions."
+        eyebrow={t(`Hello, Dr. ${firstName}`, `ሰላም ዶ/ር ${firstName}`)}
+        text={t("Review appointment requests, confirm your schedule, join video calls and write prescriptions.", "የቀጠሮ ጥያቄዎችን ይመልከቱ መርሐ ግብርዎን ያረጋግጡ የቪዲዮ ጥሪዎችን ይቀላቀሉ እና መድኃኒት ይዘዙ")}
       >
-        <Link href="/dashboard" className={primaryButton}>View Appointments</Link>
+        <Link href="/dashboard" className={primaryButton}>{t("View Appointments", "ቀጠሮዎችን ይመልከቱ")}</Link>
       </Hero>
 
       <section className="grid grid-cols-2 gap-3 sm:gap-4">
         <div className="card p-4 sm:p-6">
-          <p className="text-sm text-ink/60 mb-1">Pending requests</p>
+          <p className="text-sm text-ink/60 mb-1">{t("Pending requests", "በመጠባበቅ ላይ ያሉ ጥያቄዎች")}</p>
           <p className="text-4xl font-bold font-serif">{counts ? counts.pending : "-"}</p>
         </div>
         <div className="card p-4 sm:p-6">
-          <p className="text-sm text-ink/60 mb-1">Confirmed upcoming</p>
+          <p className="text-sm text-ink/60 mb-1">{t("Confirmed upcoming", "የተረጋገጡ ቀጣይ ቀጠሮዎች")}</p>
           <p className="text-4xl font-bold font-serif">{counts ? counts.upcoming : "-"}</p>
         </div>
       </section>
@@ -154,12 +171,13 @@ function DoctorDashboard({ userId, firstName }: { userId: string; firstName: str
 }
 
 function AdminDashboard({ firstName }: { firstName: string }) {
+  const { t } = useLang()
   return (
     <Hero
-      eyebrow={`Hello, ${firstName}`}
-      text="See hospital-wide statistics for appointments, patients and payments."
+      eyebrow={t(`Hello, ${firstName}`, `ሰላም ${firstName}`)}
+      text={t("See hospital-wide statistics for appointments, patients and payments.", "የቀጠሮ የታካሚና የክፍያ አጠቃላይ የሆስፒታል ስታቲስቲክስ ይመልከቱ")}
     >
-      <Link href="/admin" className={primaryButton}>Open Admin Dashboard</Link>
+      <Link href="/admin" className={primaryButton}>{t("Open Admin Dashboard", "የአስተዳዳሪ ዳሽቦርዱን ክፈት")}</Link>
     </Hero>
   )
 }

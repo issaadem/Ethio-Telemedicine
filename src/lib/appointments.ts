@@ -10,6 +10,6 @@ export function sortUpcomingFirst<T extends HasDate>(items: T[]): T[] {
   return [...upcoming, ...past]
 }
 
-export function formatWhen(iso: string) {
-  return new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })
+export function formatWhen(iso: string, locale?: string) {
+  return new Date(iso).toLocaleString(locale ?? [], { dateStyle: "medium", timeStyle: "short" })
 }

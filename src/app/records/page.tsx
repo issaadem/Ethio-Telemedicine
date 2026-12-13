@@ -1,6 +1,9 @@
 "use client"
+import { useLang } from "@/lib/useLang"
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
+import { Specialty } from "@/components/T"
+import { StatusBadge } from "@/components/AppointmentUI"
 import LoadingSpinner from "@/components/LoadingSpinner"
 
 interface Appointment {
@@ -19,6 +22,7 @@ interface Prescription {
 }
 
 export default function PatientRecordsPage() {
+  const { t } = useLang()
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([])
   const [loading, setLoading] = useState(true)
@@ -53,38 +57,38 @@ export default function PatientRecordsPage() {
     loadRecords()
   }, [])
 
-  if (loading) return <LoadingSpinner label="Loading your records..." />
+  if (loading) return <LoadingSpinner label={t("Loading your records...", "መዝገብዎ እየተጫነ ነው...")} />
   if (error) return <p className="max-w-3xl mx-auto px-4 sm:px-6 py-6 md:py-16 text-red-600">{error}</p>
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 md:py-16 space-y-8 md:space-y-14">
       <div>
-        <h1 className="text-2xl md:text-3xl font-bold mb-5 md:mb-8">Your Appointment History</h1>
+        <h1 className="text-2xl md:text-3xl font-bold mb-5 md:mb-8">{t("Your Appointment History", "የቀጠሮ ታሪክዎ")}</h1>
         <div className="space-y-3">
           {appointments.map((appt) => (
             <div key={appt.id} className="card border-l-4 border-l-primary p-5">
               <p className="font-semibold">{appt.doctors?.profiles?.full_name}</p>
-              <p className="text-sm text-primary">{appt.doctors?.specialties?.name}</p>
+              <p className="text-sm text-primary"><Specialty name={appt.doctors?.specialties?.name} /></p>
               <p className="text-sm text-ink/60">
-                {new Date(appt.scheduled_at).toLocaleString()} &middot; {appt.status}
+                {new Date(appt.scheduled_at).toLocaleString(t("en-US", "am-ET"))} &middot; <StatusBadge status={appt.status} />
               </p>
             </div>
           ))}
-          {appointments.length === 0 && <p className="text-ink/60">No appointments yet.</p>}
+          {appointments.length === 0 && <p className="text-ink/60">{t("No appointments yet.", "እስካሁን ቀጠሮ የለም")}</p>}
         </div>
       </div>
 
       <div>
-        <h2 className="text-2xl font-bold mb-8">Your Prescriptions</h2>
+        <h2 className="text-2xl font-bold mb-8">{t("Your Prescriptions", "የመድኃኒት ማዘዣዎችዎ")}</h2>
         <div className="space-y-3">
           {prescriptions.map((p) => (
             <div key={p.id} className="card border-l-4 border-l-accent p-5">
               <p className="font-semibold">{p.medication} &middot; {p.dosage}</p>
               {p.instructions && <p className="text-sm text-ink/70 mt-1">{p.instructions}</p>}
-              <p className="text-sm text-ink/50 mt-1">{new Date(p.created_at).toLocaleDateString()}</p>
+              <p className="text-sm text-ink/50 mt-1">{new Date(p.created_at).toLocaleDateString(t("en-US", "am-ET"))}</p>
             </div>
           ))}
-          {prescriptions.length === 0 && <p className="text-ink/60">No prescriptions yet.</p>}
+          {prescriptions.length === 0 && <p className="text-ink/60">{t("No prescriptions yet.", "እስካሁን የመድኃኒት ማዘዣ የለም")}</p>}
         </div>
       </div>
     </div>
