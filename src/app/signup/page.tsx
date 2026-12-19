@@ -1,10 +1,11 @@
 "use client"
 import Logo from "@/components/Logo"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Eye, EyeOff, Loader2 } from "lucide-react"
 import { supabase } from "@/lib/supabase"
+import { useAuth } from "@/components/AuthProvider"
 import { setLang, useLang } from "@/lib/useLang"
 import { normalizeEthiopianPhone } from "@/lib/phone"
 
@@ -21,6 +22,13 @@ export default function SignupPage() {
   const [error, setError] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const router = useRouter()
+  const { loading: authLoading, role } = useAuth()
+
+  useEffect(() => {
+    if (!authLoading && role) {
+      router.replace("/")
+    }
+  }, [authLoading, role, router])
 
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault()
@@ -36,7 +44,7 @@ export default function SignupPage() {
       return
     }
     setSubmitting(true)
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: { data: { full_name: fullName.trim(), role: "patient", phone: normalized, language: lang } },
@@ -44,9 +52,29 @@ export default function SignupPage() {
     if (error) {
       setError(error.message)
       setSubmitting(false)
-    } else {
-      router.push("/login")
+      return
     }
+
+    if (data.session) {
+      router.replace("/")
+      return
+    }
+
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
+    if (!signInError) {
+      router.replace("/")
+      return
+    }
+
+    setError(
+      signInError.message.toLowerCase().includes("email not confirmed")
+        ? t(
+            "Email verification is still enabled in Supabase. Please confirm your email or disable 'Confirm email' in your Supabase Auth settings.",
+            "የኢሜይል ማረጋገጫ በSupabase ላይ ገና አልተዘጋም። እባክዎ ኢሜይልዎን ያረጋግጡ ወይም በSupabase ቅንብር ውስጥ 'Confirm email' የሚለውን ያጥፉ።"
+          )
+        : signInError.message
+    )
+    setSubmitting(false)
   }
 
   return (

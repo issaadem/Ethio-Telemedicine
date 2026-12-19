@@ -7,7 +7,7 @@ import { useAuth } from "@/components/AuthProvider"
 import { setLang, useLang } from "@/lib/useLang"
 import GuidedBooking, { type AudioCue, type Step } from "@/components/assistant/GuidedBooking"
 
-const HIDDEN_PREFIXES = ["/call/", "/symptom-check", "/voice-check"]
+const HIDDEN_PREFIXES = ["/call/", "/symptom-check", "/voice-check", "/login", "/signup"]
 const WELCOME_KEY = "welcome-popup-seen"
 const WELCOME_DELAY_MS = 1500
 const AUDIO_CUES: AudioCue[] = ["greeting", "doctors", "schedule", "confirm"]

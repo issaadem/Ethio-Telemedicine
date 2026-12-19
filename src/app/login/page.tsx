@@ -1,10 +1,11 @@
 "use client"
 import Logo from "@/components/Logo"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Eye, EyeOff, Loader2 } from "lucide-react"
 import { supabase } from "@/lib/supabase"
+import { useAuth } from "@/components/AuthProvider"
 import { useLang } from "@/lib/useLang"
 
 export default function LoginPage() {
@@ -15,6 +16,13 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false)
   const router = useRouter()
   const { t } = useLang()
+  const { loading: authLoading, role } = useAuth()
+
+  useEffect(() => {
+    if (!authLoading && role) {
+      router.replace("/")
+    }
+  }, [authLoading, role, router])
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
@@ -25,7 +33,7 @@ export default function LoginPage() {
       setError(error.message.includes("Invalid login credentials") ? t("Incorrect email or password.", "ኢሜይል ወይም የይለፍ ቃል ትክክል አይደለም") : error.message)
       setSubmitting(false)
     } else {
-      router.push("/")
+      router.replace("/")
     }
   }
 
