@@ -10,6 +10,7 @@ import GuidedBooking, { type AudioCue, type Step } from "@/components/assistant/
 const HIDDEN_PREFIXES = ["/call/", "/symptom-check", "/voice-check"]
 const WELCOME_KEY = "welcome-popup-seen"
 const WELCOME_DELAY_MS = 1500
+const AUDIO_CUES: AudioCue[] = ["greeting", "doctors", "schedule", "confirm"]
 
 export default function AssistantWidget() {
   const { role } = useAuth()
@@ -20,9 +21,41 @@ export default function AssistantWidget() {
   const [attention, setAttention] = useState(true)
   const [speakingCue, setSpeakingCue] = useState<AudioCue | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const ctxRef = useRef<AudioContext | null>(null)
+  const sourceRef = useRef<AudioBufferSourceNode | null>(null)
+  const rawCacheRef = useRef<Map<string, ArrayBuffer>>(new Map())
+  const bufferCacheRef = useRef<Map<string, AudioBuffer>>(new Map())
+  const blobCacheRef = useRef<Map<string, string>>(new Map())
+  const playSeqRef = useRef(0)
   const stepRef = useRef<Step>("problem")
 
+  const ensureContext = useCallback((): AudioContext | null => {
+    if (typeof window === "undefined") return null
+    if (!ctxRef.current) {
+      const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+      if (!Ctor) return null
+      try {
+        ctxRef.current = new Ctor()
+      } catch {
+        return null
+      }
+    }
+    return ctxRef.current
+  }, [])
+
   const stopAudio = useCallback(() => {
+    playSeqRef.current += 1
+    const srcNode = sourceRef.current
+    if (srcNode) {
+      srcNode.onended = null
+      try {
+        srcNode.stop()
+      } catch {
+        // already stopped
+      }
+      srcNode.disconnect()
+      sourceRef.current = null
+    }
     const audio = audioRef.current
     if (audio) {
       audio.onended = null
@@ -33,27 +66,81 @@ export default function AssistantWidget() {
     setSpeakingCue(null)
   }, [])
 
-  const playCue = useCallback(
-    (cue: AudioCue, onEnded?: () => void, onBlocked?: () => void) => {
-      stopAudio()
-      const src = `/audio/${cue}-${lang === "en" ? "en" : "am"}.wav`
+  const playHtmlAudio = useCallback(
+    (path: string, cue: AudioCue, seq: number, onEnded?: () => void, onBlocked?: () => void) => {
+      const src = blobCacheRef.current.get(path) ?? path
       const audio = new Audio(src)
       audio.onended = () => {
+        if (seq !== playSeqRef.current) return
         setSpeakingCue(null)
         onEnded?.()
       }
       audio.onerror = () => {
+        if (seq !== playSeqRef.current) return
         setSpeakingCue(null)
         onBlocked?.()
       }
       audioRef.current = audio
       setSpeakingCue(cue)
       audio.play().catch(() => {
+        if (seq !== playSeqRef.current) return
         setSpeakingCue(null)
         onBlocked?.()
       })
     },
-    [lang, stopAudio]
+    []
+  )
+
+  const playCue = useCallback(
+    (cue: AudioCue, onEnded?: () => void, onBlocked?: () => void) => {
+      stopAudio()
+      const seq = playSeqRef.current
+      const path = `/audio/${cue}-${lang === "en" ? "en" : "am"}.mp3`
+      const ctx = ensureContext()
+      const decoded = bufferCacheRef.current.get(path)
+
+      if (ctx && decoded) {
+        const startBuffer = () => {
+          if (seq !== playSeqRef.current) return
+          const node = ctx.createBufferSource()
+          node.buffer = decoded
+          node.connect(ctx.destination)
+          node.onended = () => {
+            if (seq !== playSeqRef.current) return
+            sourceRef.current = null
+            setSpeakingCue(null)
+            onEnded?.()
+          }
+          sourceRef.current = node
+          setSpeakingCue(cue)
+          node.start(0)
+        }
+
+        if (ctx.state === "running") {
+          startBuffer()
+          return
+        }
+
+        ctx
+          .resume()
+          .then(() => {
+            if (seq !== playSeqRef.current) return
+            if (ctx.state === "running") {
+              startBuffer()
+            } else {
+              playHtmlAudio(path, cue, seq, onEnded, onBlocked)
+            }
+          })
+          .catch(() => {
+            if (seq !== playSeqRef.current) return
+            playHtmlAudio(path, cue, seq, onEnded, onBlocked)
+          })
+        return
+      }
+
+      playHtmlAudio(path, cue, seq, onEnded, onBlocked)
+    },
+    [ensureContext, lang, playHtmlAudio, stopAudio]
   )
 
   const handleStepChange = useCallback((step: Step) => {
@@ -61,7 +148,62 @@ export default function AssistantWidget() {
   }, [])
 
   useEffect(() => {
+    if (role !== "patient") return
+    let alive = true
+    const suffix = lang === "en" ? "en" : "am"
+
+    async function preload(cue: AudioCue) {
+      const path = `/audio/${cue}-${suffix}.mp3`
+      if (bufferCacheRef.current.has(path) && blobCacheRef.current.has(path)) return
+      try {
+        let raw = rawCacheRef.current.get(path)
+        if (!raw) {
+          const res = await fetch(path)
+          if (!res.ok || !alive) return
+          raw = await res.arrayBuffer()
+          if (!alive) return
+          rawCacheRef.current.set(path, raw)
+        }
+        if (!blobCacheRef.current.has(path)) {
+          blobCacheRef.current.set(path, URL.createObjectURL(new Blob([raw], { type: "audio/mpeg" })))
+        }
+        const ctx = ensureContext()
+        if (ctx && !bufferCacheRef.current.has(path)) {
+          const decoded = await ctx.decodeAudioData(raw.slice(0))
+          if (alive) bufferCacheRef.current.set(path, decoded)
+        }
+      } catch {
+        return
+      }
+    }
+
+    void (async () => {
+      await preload(AUDIO_CUES[0])
+      if (!alive) return
+      await Promise.all(AUDIO_CUES.slice(1).map(preload))
+    })()
+
     return () => {
+      alive = false
+    }
+  }, [ensureContext, role, lang])
+
+  useEffect(() => {
+    const cache = blobCacheRef.current
+    const rawCache = rawCacheRef.current
+    const bufferCache = bufferCacheRef.current
+    return () => {
+      const srcNode = sourceRef.current
+      if (srcNode) {
+        srcNode.onended = null
+        try {
+          srcNode.stop()
+        } catch {
+          // ignore
+        }
+        srcNode.disconnect()
+        sourceRef.current = null
+      }
       const audio = audioRef.current
       if (audio) {
         audio.onended = null
@@ -69,6 +211,14 @@ export default function AssistantWidget() {
         audio.pause()
         audio.currentTime = 0
       }
+      if (ctxRef.current) {
+        ctxRef.current.close().catch(() => undefined)
+        ctxRef.current = null
+      }
+      cache.forEach((url) => URL.revokeObjectURL(url))
+      cache.clear()
+      rawCache.clear()
+      bufferCache.clear()
     }
   }, [])
 
@@ -132,6 +282,10 @@ export default function AssistantWidget() {
   const guidedActive = open && !hidden
 
   function openAssistant() {
+    const ctx = ensureContext()
+    if (ctx && ctx.state === "suspended") {
+      void ctx.resume().catch(() => undefined)
+    }
     setPopup(false)
     setAttention(false)
     setOpen(true)
