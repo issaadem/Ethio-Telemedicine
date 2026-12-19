@@ -72,7 +72,7 @@ function CallStage({ displayName, onLeave }: { displayName: string; onLeave: () 
             room.disconnect()
           }}
           aria-label="End call"
-          className="btn-animated w-11 h-11 flex items-center justify-center rounded-full bg-red-600 hover:bg-red-700 text-white"
+          className="btn-animated w-11 h-11 flex items-center justify-center rounded-full bg-danger hover:bg-danger-dark text-white"
         >
           <PhoneOff className="w-5 h-5" />
         </button>

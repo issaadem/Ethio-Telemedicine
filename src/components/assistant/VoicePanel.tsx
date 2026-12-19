@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { GoogleGenAI, Modality } from "@google/genai"
 import { Mic, MicOff, PhoneOff } from "lucide-react"
 import { authFetch } from "@/lib/authFetch"
+import { downsampleTo16k } from "@/lib/liveAudio"
 
 const MAX_VOICE_SECONDS = 300
 
@@ -186,7 +187,7 @@ export default function VoicePanel() {
       processor.onaudioprocess = (e) => {
         const assistantIsTalking = audioContext.currentTime < res.nextPlayTime
         if (!res.micEnabled || assistantIsTalking) return
-        const pcm16 = floatTo16BitPCM(e.inputBuffer.getChannelData(0))
+        const pcm16 = floatTo16BitPCM(downsampleTo16k(e.inputBuffer.getChannelData(0), audioContext.sampleRate))
         res.session?.sendRealtimeInput({
           audio: { data: arrayBufferToBase64(pcm16), mimeType: "audio/pcm;rate=16000" },
         })
@@ -223,7 +224,7 @@ export default function VoicePanel() {
         disabled={status === "connecting"}
         aria-label={live ? "End voice session" : "Start voice session"}
         className={`btn-animated flex h-24 w-24 items-center justify-center rounded-full text-white disabled:opacity-60 ${
-          live ? "animate-pulse bg-red-600 hover:bg-red-700" : "bg-primary hover:bg-primary-dark"
+          live ? "animate-pulse bg-danger hover:bg-danger-dark" : "bg-primary hover:bg-primary-dark"
         }`}
       >
         {live ? <PhoneOff className="h-9 w-9" /> : <Mic className="h-9 w-9" />}

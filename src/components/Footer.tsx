@@ -1,4 +1,5 @@
 "use client"
+import Logo from "@/components/Logo"
 import { useLang } from "@/lib/useLang"
 import Link from "next/link"
 
@@ -46,7 +47,7 @@ export default function Footer() {
       </div>
       <div className="border-t border-border pt-6 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="w-6 h-6 rounded-full bg-primary" />
+          <Logo size={28} />
           <span className="font-serif font-semibold">Ethio Telemedicine</span>
         </div>
         <p className="text-xs text-ink/50">{t("Addis Ababa, Ethiopia", "አዲስ አበባ ኢትዮጵያ")}</p>

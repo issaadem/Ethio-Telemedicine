@@ -2,8 +2,9 @@
 import { useLang } from "@/lib/useLang"
 import { useEffect, useState } from "react"
 import Link from "next/link"
+import Image from "next/image"
 import { supabase } from "@/lib/supabase"
-import { Heart, Baby, Brain, Stethoscope, Pill, ShieldCheck, Video, MessageCircle } from "lucide-react"
+import { Heart, Baby, Brain, Stethoscope, Pill, ShieldCheck, MessageCircle } from "lucide-react"
 
 const specialties = [
   { icon: Heart, label: "Cardiology" },
@@ -35,7 +36,7 @@ const AM: Record<string, string> = {
   "Doctors": "ሐኪሞች",
   "Book an appointment": "ቀጠሮ ይያዙ",
   "Symptom Checker": "የሕመም ምልክት መፈተሻ",
-  "AI-guided triage": "በAI የሚመራ ምርመራ አቅጣጫ",
+  "AI-guided triage": "በሰው ሠራሽ አስተውሎት የሚመራ ምርመራ አቅጣጫ",
   "Voice Checker": "በድምፅ መፈተሻ",
   "Speak in Amharic": "በአማርኛ ይናገሩ",
   "My Records": "የሕክምና መዝገቤ",
@@ -64,7 +65,7 @@ export default function LandingPage() {
         <div className="hero-enter">
           <p className="text-accent font-semibold mb-3">{t("Remove Doubts", "ጥርጣሬዎን ያስወግዱ")}</p>
           <h1 className="text-3xl sm:text-4xl md:text-6xl font-bold leading-tight mb-4 md:mb-6">{t("Free Video Consultation", "ነፃ የቪዲዮ ምክክር")}<br />{t("with Ethio Hospital", "ከኢትዮ ሆስፒታል ጋር")}</h1>
-          <p className="text-sm md:text-base text-ink/60 max-w-xl mx-auto mb-6 md:mb-10">{t("24/7 video consultations with real Ethio Hospital specialists. AI-guided symptom support in Amharic or English, right from home.", "ከኢትዮ ሆስፒታል ስፔሻሊስቶች ጋር በማንኛውም ሰዓት የቪዲዮ ምክክር በAI የታገዘ የምልክት ድጋፍ በአማርኛ ወይም በእንግሊዝኛ ከቤትዎ")}</p>
+          <p className="text-sm md:text-base text-ink/60 max-w-xl mx-auto mb-6 md:mb-10">{t("24/7 video consultations with real Ethio Hospital specialists. AI-guided symptom support in Amharic or English, right from home.", "ከኢትዮ ሆስፒታል ስፔሻሊስቶች ጋር በማንኛውም ሰዓት የቪዲዮ ምክክር በሰው ሠራሽ አስተውሎት የታገዘ የምልክት ድጋፍ በአማርኛ ወይም በእንግሊዝኛ ከቤትዎ")}</p>
 
           {loggedIn === false && (
             <div className="flex flex-wrap gap-3 md:gap-4 justify-center mb-8 md:mb-14">
@@ -105,7 +106,7 @@ export default function LandingPage() {
             <div className="flex items-center gap-3 mb-4">
               <span className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-primary-dark" />
               <div className="text-left">
-                <p className="font-semibold text-sm">Dr. Hanna Girma</p>
+                <p className="font-semibold text-sm">{t("Dr. Hanna Girma", "ዶ/ር ሃና ግርማ")}</p>
                 <p className="text-xs text-ink/50">{t("Neurology &middot; Ethio Hospital", "የነርቭ ሕክምና  ኢትዮ ሆስፒታል")}</p>
               </div>
               <span className="ml-auto flex items-center gap-1.5 text-xs text-primary font-medium">
@@ -114,8 +115,24 @@ export default function LandingPage() {
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
                 </span>{t("Live", "ቀጥታ")}</span>
             </div>
-            <div className="h-44 md:h-64 rounded-2xl bg-tile flex items-center justify-center">
-              <Video className="w-12 h-12 text-primary/30" />
+            <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-tile md:aspect-[2/1]">
+              <Image
+                src="/images/doctor-call.jpg"
+                alt={t("A doctor talking to a patient on a video call", "ሐኪም ከታካሚ ጋር በቪዲዮ ሲነጋገር")}
+                fill
+                priority
+                sizes="(min-width: 768px) 720px, 100vw"
+                className="object-cover"
+              />
+              <div className="absolute right-3 top-3 h-20 w-20 overflow-hidden rounded-xl border-2 border-white shadow-lg sm:h-24 sm:w-24 md:h-32 md:w-32">
+                <Image
+                  src="/images/patient-call.jpg"
+                  alt={t("A patient on the video call", "በቪዲዮ ጥሪው ላይ ያለ ታካሚ")}
+                  fill
+                  sizes="128px"
+                  className="object-cover"
+                />
+              </div>
             </div>
           </div>
 
@@ -162,14 +179,14 @@ export default function LandingPage() {
         </div>
         <div>
           <h2 className="text-2xl md:text-3xl font-bold mb-3 md:mb-4">{t("Book Your Nearest Specialty", "የሚፈልጉትን ስፔሻሊቲ ይያዙ")}</h2>
-          <p className="text-ink/60 mb-8">{t("Pick a specialty and a time slot, pay securely, and meet your Ethio Hospital doctor by video. Simple, guided booking from start to finish.", "ስፔሻሊቲና ሰዓት ይምረጡ በደህንነት ይክፈሉ ከዚያም የኢትዮ ሆስፒታል ሐኪምዎን በቪዲዮ ያግኙ ከመጀመሪያ እስከ መጨረሻ ቀላል ነው")}</p>
+          <p className="text-ink/60 mb-8">{t("Pick a specialty and a time slot, then meet your Ethio Hospital doctor by video. Simple, guided booking from start to finish.", "ስፔሻሊቲና ሰዓት ይምረጡ ከዚያም የኢትዮ ሆስፒታል ሐኪምዎን በቪዲዮ ያግኙ ከመጀመሪያ እስከ መጨረሻ ቀላል ነው")}</p>
           <Link href="/book" className="btn-animated inline-block bg-primary hover:bg-primary-dark text-white px-6 md:px-8 py-3 md:py-3.5 rounded-full font-medium">{t("Book Now", "አሁን ይያዙ")}</Link>
         </div>
       </section>
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-20 grid md:grid-cols-2 gap-6 md:gap-12 items-center">
         <div className="order-2 md:order-1">
-          <h2 className="text-2xl md:text-3xl font-bold mb-3 md:mb-4">{t("Instant AI Symptom Guidance", "ፈጣን የAI የምልክት መመሪያ")}</h2>
+          <h2 className="text-2xl md:text-3xl font-bold mb-3 md:mb-4">{t("Instant AI Symptom Guidance", "ፈጣን የሰው ሠራሽ አስተውሎት የምልክት መመሪያ")}</h2>
           <p className="text-ink/60 mb-8">{t("Describe how you feel, in Amharic or English, by text or by voice, and get guided toward the right specialty or urgent in-person care in minutes.", "የሚሰማዎትን በአማርኛ ወይም በእንግሊዝኛ በጽሑፍ ወይም በድምፅ ይግለጹ በደቂቃዎች ወደ ትክክለኛው ስፔሻሊቲ ወይም ወደ አስቸኳይ ሕክምና ይመሩ")}</p>
           <Link href="/symptom-check" className="btn-animated inline-block bg-primary hover:bg-primary-dark text-white px-6 md:px-8 py-3 md:py-3.5 rounded-full font-medium">{t("Try Symptom Checker", "ምልክት መፈተሻውን ይሞክሩ")}</Link>
         </div>

@@ -49,7 +49,7 @@ export default function PrescribePage() {
   if (!allowed) return <LoadingSpinner label="Checking access..." />
 
   if (success) {
-    return <p className="p-8 text-green-600">Prescription saved. Redirecting...</p>
+    return <p className="p-8 text-success">Prescription saved. Redirecting...</p>
   }
 
   return (
@@ -80,7 +80,7 @@ export default function PrescribePage() {
             className="w-full border border-border rounded-xl p-3 focus:outline-none focus:border-primary transition-colors"
             rows={3}
           />
-          {error && <p className="text-red-600 text-sm">{error}</p>}
+          {error && <p className="text-danger text-sm">{error}</p>}
           <button type="submit" className="btn-animated w-full bg-primary hover:bg-primary-dark text-white rounded-full p-3 font-medium">
             Save Prescription
           </button>

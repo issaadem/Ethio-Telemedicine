@@ -2,6 +2,7 @@
 import { useLang } from "@/lib/useLang"
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
+import { formatWhen } from "@/lib/appointments"
 import { Specialty } from "@/components/T"
 import { StatusBadge } from "@/components/AppointmentUI"
 import LoadingSpinner from "@/components/LoadingSpinner"
@@ -58,7 +59,7 @@ export default function PatientRecordsPage() {
   }, [])
 
   if (loading) return <LoadingSpinner label={t("Loading your records...", "መዝገብዎ እየተጫነ ነው...")} />
-  if (error) return <p className="max-w-3xl mx-auto px-4 sm:px-6 py-6 md:py-16 text-red-600">{error}</p>
+  if (error) return <p className="max-w-3xl mx-auto px-4 sm:px-6 py-6 md:py-16 text-danger">{error}</p>
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 md:py-16 space-y-8 md:space-y-14">
@@ -70,7 +71,7 @@ export default function PatientRecordsPage() {
               <p className="font-semibold">{appt.doctors?.profiles?.full_name}</p>
               <p className="text-sm text-primary"><Specialty name={appt.doctors?.specialties?.name} /></p>
               <p className="text-sm text-ink/60">
-                {new Date(appt.scheduled_at).toLocaleString(t("en-US", "am-ET"))} &middot; <StatusBadge status={appt.status} />
+                {formatWhen(appt.scheduled_at, t("en-US", "am-ET"))} &middot; <StatusBadge status={appt.status} />
               </p>
             </div>
           ))}

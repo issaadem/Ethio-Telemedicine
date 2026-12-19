@@ -1,4 +1,5 @@
 "use client"
+import Logo from "@/components/Logo"
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -32,7 +33,7 @@ export default function LoginPage() {
     <div className="flex min-h-[calc(100dvh-6rem)] items-center justify-center px-4 py-8">
       <div className="card w-full max-w-md p-6 sm:p-8">
         <div className="mb-6 text-center">
-          <span className="mx-auto mb-4 block h-12 w-12 rounded-full bg-primary" />
+          <Logo size={64} alt="Ethio Telemedicine" className="mx-auto mb-4 block" />
           <h1 className="mb-1 text-2xl font-bold">{t("Welcome back", "እንኳን ደህና መጡ")}</h1>
           <p className="text-sm text-ink/60">{t("Log in to your Ethio Telemedicine account", "ወደ ኢትዮ ቴሌሜዲሲን መለያዎ ይግቡ")}</p>
         </div>
@@ -75,7 +76,7 @@ export default function LoginPage() {
             </div>
           </div>
           {error && (
-            <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
+            <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
               {error}
             </p>
           )}

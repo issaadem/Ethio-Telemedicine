@@ -1,4 +1,5 @@
 "use client"
+import { formatWhen } from "@/lib/appointments"
 import { useLang } from "@/lib/useLang"
 import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
@@ -90,7 +91,7 @@ function PatientDashboard({ userId, firstName }: { userId: string; firstName: st
         {loaded && next && (
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="font-semibold">{new Date(next.scheduled_at).toLocaleString(t("en-US", "am-ET"))}</p>
+              <p className="font-semibold">{formatWhen(next.scheduled_at, t("en-US", "am-ET"))}</p>
               <span className="inline-block mt-2 text-xs font-medium px-3 py-1 rounded-full bg-tile text-ink/70">
                 {t(next.status, AM[next.status])}
               </span>

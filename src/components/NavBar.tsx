@@ -1,4 +1,5 @@
 "use client"
+import Logo from "@/components/Logo"
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { LogIn, Menu, Stethoscope, X } from "lucide-react"
@@ -34,7 +35,7 @@ export default function NavBar() {
     <header className="relative z-40 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))] md:px-6 md:pt-6">
       <nav className="max-w-6xl mx-auto flex items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2 min-w-0">
-          <span className="w-8 h-8 rounded-full bg-primary shrink-0" />
+          <Logo size={36} />
           <span className="font-serif font-bold text-base md:text-lg tracking-tight whitespace-nowrap">
             Ethio Telemedicine
           </span>

@@ -43,6 +43,25 @@ export async function listDoctors(supabase: SupabaseClient, specialty?: string) 
   return { doctors, matchedSpecialty: filtered.length > 0 }
 }
 
+export async function getAvailableDays(
+  supabase: SupabaseClient,
+  doctorId: string
+): Promise<{ error?: string; days?: string[] }> {
+  if (!UUID_RE.test(doctorId)) return { error: "Invalid doctor_id." }
+  const today = todayInAddis()
+  const dates = Array.from({ length: MAX_DAYS_AHEAD + 1 }, (_, i) => addDaysISO(today, i))
+  const checks = await Promise.all(
+    dates.map(async (day) => {
+      const { data, error } = await supabase.rpc("get_available_slots", { p_doctor_id: doctorId, p_day: day })
+      if (error) return { day, ok: false, count: 0 }
+      const rows = (data as { slot_at: string }[] | null) ?? []
+      return { day, ok: true, count: rows.length }
+    })
+  )
+  if (checks.every((c) => !c.ok)) return { error: "Could not read the doctor's schedule." }
+  return { days: checks.filter((c) => c.count > 0).map((c) => c.day) }
+}
+
 export async function getSlots(
   supabase: SupabaseClient,
   doctorId: string,

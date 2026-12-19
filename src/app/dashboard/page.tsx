@@ -60,7 +60,7 @@ export default function DoctorDashboard() {
 
   if (!allowed) return <LoadingSpinner label="Checking access..." />
   if (loading) return <LoadingSpinner label="Loading your appointments..." />
-  if (error) return <p className="max-w-3xl mx-auto px-4 py-8 text-red-600">{error}</p>
+  if (error) return <p className="max-w-3xl mx-auto px-4 py-8 text-danger">{error}</p>
 
   const visible = sortUpcomingFirst(filter === "all" ? appointments : appointments.filter((a) => a.status === filter))
 
@@ -93,7 +93,7 @@ export default function DoctorDashboard() {
                   </button>
                   <button
                     onClick={() => updateStatus(appt.id, "cancelled")}
-                    className="btn-animated bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-full text-sm font-medium"
+                    className="btn-animated bg-danger hover:bg-danger-dark text-white px-4 py-2 rounded-full text-sm font-medium"
                   >
                     Cancel
                   </button>

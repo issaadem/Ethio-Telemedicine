@@ -45,7 +45,7 @@ export default function CallPage() {
   }
 
   if (loading) return <LoadingSpinner label="Loading your call..." />
-  if (error) return <p className="p-8 text-red-600">{error}</p>
+  if (error) return <p className="p-8 text-danger">{error}</p>
 
   return (
     <div className="w-full h-dvh flex flex-col md:p-4">

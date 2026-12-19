@@ -3,8 +3,10 @@ import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { CalendarCheck, Send, Stethoscope } from "lucide-react"
 import { authFetch } from "@/lib/authFetch"
-import { formatSlot, formatTime, type Lang } from "@/lib/ethioDate"
+import { formatDay, formatSlot, formatTime, type Lang } from "@/lib/ethioDate"
 import { saveDraft } from "@/lib/bookingDraft"
+import { specialtyLabel } from "@/lib/specialties"
+import { doctorLabel } from "@/lib/doctorName"
 import type { BookingDraft, DoctorCard, SlotsResult } from "@/lib/bookingTypes"
 
 interface ChatMessage {
@@ -18,14 +20,14 @@ interface ChatMessage {
 
 const TEXT = {
   am: {
-    greeting: "ሰላም! እኔ የኢትዮ ሆስፒታል የቀጠሮ ረዳት ነኝ ከዶክተር ጋር ቀጠሮ ለመያዝ ልረዳዎት እችላለሁ",
+    greeting: "ሰላም! እኔ የኢትዮ ሆስፒታል የቀጠሮ ረዳት ነኝ። ከዶክተር ጋር ቀጠሮ ለመያዝ ልረዳዎት እችላለሁ።",
     start: "ቀጠሮ ይያዙ",
     startMessage: "ቀጠሮ መያዝ እፈልጋለሁ",
     placeholder: "እዚህ ይጻፉ...",
     typing: "እየጻፈ ነው...",
     sendLabel: "ላክ",
-    choose: (name: string, specialty: string) => `ምርጫዬ ${name} (${specialty})`,
-    time: (label: string) => `ሰዓት ${label}`,
+    choose: (name: string, specialty: string) => `ምርጫዬ፦ ${name} (${specialty})`,
+    time: (label: string) => `ሰዓት፦ ${label}`,
     cardTitle: "የቀጠሮዎ ማጠቃለያ",
     doctor: "ዶክተር",
     specialty: "ስፔሻሊቲ",
@@ -33,11 +35,11 @@ const TEXT = {
     fee: "ክፍያ",
     birr: "ብር",
     reason: "ችግርዎ",
-    reasonNote: "ይህ ጽሑፍ ዶክተሩ ቀጠሮውን ከመቀበሉ በፊት እንዲያየው ይላካል",
-    pay: "ወደ ክፍያ ይቀጥሉ",
-    disclaimer: "ይህ ረዳት ምርመራ አይሰጥም አስቸኳይ ሁኔታ ከሆነ ወደ ቅርብ ሆስፒታል ይሂዱ",
-    error: "ይቅርታ ችግር ተፈጥሯል እባክዎ እንደገና ይሞክሩ",
-    login: "እባክዎ መጀመሪያ ይግቡ",
+    reasonNote: "ይህ ጽሑፍ ዶክተሩ ቀጠሮውን ከመቀበሉ በፊት እንዲያየው ይላካል።",
+    pay: "ቀጠሮውን ለማረጋገጥ ይቀጥሉ",
+    disclaimer: "ይህ ረዳት ምርመራ አይሰጥም። አስቸኳይ ሁኔታ ከሆነ ወደ ቅርብ ሆስፒታል ይሂዱ።",
+    error: "ይቅርታ፣ ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።",
+    login: "እባክዎ መጀመሪያ ይግቡ።",
   },
   en: {
     greeting: "Hello! I am the appointment assistant of Ethio Hospital. I can help you book an appointment with a doctor.",
@@ -56,7 +58,7 @@ const TEXT = {
     birr: "ETB",
     reason: "Your problem",
     reasonNote: "This text is sent so the doctor can read it before accepting the appointment.",
-    pay: "Continue to payment",
+    pay: "Continue to confirm",
     disclaimer: "This assistant does not give a diagnosis. In an emergency, go to the nearest hospital.",
     error: "Sorry, something went wrong. Please try again.",
     login: "Please log in first.",
@@ -85,21 +87,15 @@ function BookingCard({
       <dl className="space-y-1.5 text-sm">
         <div className="flex justify-between gap-3">
           <dt className="text-ink/60">{t.doctor}</dt>
-          <dd className="text-right font-medium">{draft.doctorName}</dd>
+          <dd className="text-right font-medium">{doctorLabel(draft.doctorName, lang)}</dd>
         </div>
         <div className="flex justify-between gap-3">
           <dt className="text-ink/60">{t.specialty}</dt>
-          <dd className="text-right font-medium">{draft.specialty}</dd>
+          <dd className="text-right font-medium">{specialtyLabel(draft.specialty, lang)}</dd>
         </div>
         <div className="flex justify-between gap-3">
           <dt className="text-ink/60">{t.when}</dt>
           <dd className="text-right font-medium">{formatSlot(draft.slotAt, lang)}</dd>
-        </div>
-        <div className="flex justify-between gap-3">
-          <dt className="text-ink/60">{t.fee}</dt>
-          <dd className="text-right font-medium">
-            {draft.fee} {t.birr}
-          </dd>
         </div>
       </dl>
       <label htmlFor={fieldId} className="mt-3 block text-xs font-medium text-ink/70">
@@ -249,15 +245,15 @@ export default function BookingChat({ onDone }: { onDone?: () => void }) {
                     <button
                       key={d.id}
                       type="button"
-                      onClick={() => send(t.choose(d.name, d.specialty))}
+                      onClick={() => send(t.choose(doctorLabel(d.name, lang), specialtyLabel(d.specialty, lang)))}
                       className="flex w-full items-center gap-3 rounded-2xl border border-border bg-surface px-3 py-3 text-left transition-colors hover:border-primary"
                     >
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-tile">
                         <Stethoscope className="h-5 w-5 text-primary" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold">{d.name}</span>
-                        <span className="block truncate text-xs text-primary">{d.specialty}</span>
+                        <span className="block truncate text-sm font-semibold">{doctorLabel(d.name, lang)}</span>
+                        <span className="block truncate text-xs text-primary">{specialtyLabel(d.specialty, lang)}</span>
                       </span>
                     </button>
                   ))}
@@ -267,7 +263,7 @@ export default function BookingChat({ onDone }: { onDone?: () => void }) {
               {isLast && msg.slots && msg.slots.options.length > 0 && (
                 <div className="w-full">
                   <p className="mb-2 text-xs font-medium text-ink/60">
-                    {formatSlot(msg.slots.options[0].at, lang).split("  ")[0]}
+                    {formatDay(msg.slots.options[0].at, lang)}
                   </p>
                   <div className="grid grid-cols-3 gap-2">
                     {msg.slots.options.slice(0, 24).map((o) => (
@@ -277,7 +273,7 @@ export default function BookingChat({ onDone }: { onDone?: () => void }) {
                         onClick={() => send(t.time(formatSlot(o.at, lang)))}
                         className="rounded-xl border border-border bg-surface py-2 text-sm font-medium transition-colors hover:border-primary hover:text-primary"
                       >
-                        {formatTime(o.at)}
+                        {formatTime(o.at, lang)}
                       </button>
                     ))}
                   </div>

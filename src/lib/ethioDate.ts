@@ -1,8 +1,12 @@
+import { ethiopianMonthName, gregorianToEthiopian } from "@/lib/ethioCalendar"
+import { ethiopianTime, standardTime12 } from "@/lib/slotTime"
+
 const TZ = "Africa/Addis_Ababa"
+const SLOT_SEPARATOR = " \u00b7 "
 
 const WEEKDAYS_AM = ["እሑድ", "ሰኞ", "ማክሰኞ", "ረቡዕ", "ሐሙስ", "ዓርብ", "ቅዳሜ"]
 const WEEKDAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-const MONTHS_AM = ["ጃንዋሪ", "ፌብሩዋሪ", "ማርች", "ኤፕሪል", "ሜይ", "ጁን", "ጁላይ", "ኦገስት", "ሴፕቴምበር", "ኦክቶበር", "ኖቬምበር", "ዲሴምበር"]
+const MONTHS_AM_GREGORIAN = ["ጃንዋሪ", "ፌብሩዋሪ", "ማርች", "ኤፕሪል", "ሜይ", "ጁን", "ጁላይ", "ኦገስት", "ሴፕቴምበር", "ኦክቶበር", "ኖቬምበር", "ዲሴምበር"]
 const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
 export type Lang = "am" | "en"
@@ -67,23 +71,29 @@ function weekdayOf(value: string): number {
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay()
 }
 
-export function formatSlot(iso: string, lang: Lang): string {
+export function monthName(month: number, lang: Lang): string {
+  return (lang === "am" ? MONTHS_AM_GREGORIAN : MONTHS_EN)[month - 1]
+}
+
+export function formatDay(iso: string, lang: Lang): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return iso
   const p = addisParts(date)
   const weekday = weekdayOf(`${p.year}-${pad(p.month)}-${pad(p.day)}`)
-  const time = `${pad(p.hour)}:${pad(p.minute)}`
   if (lang === "am") {
-    return `${WEEKDAYS_AM[weekday]} ${p.day} ${MONTHS_AM[p.month - 1]} ${p.year}  ${time}`
+    const e = gregorianToEthiopian(p.year, p.month, p.day)
+    return `${WEEKDAYS_AM[weekday]} ${ethiopianMonthName(e.month)} ${e.day} ${e.year} ዓ.ም`
   }
-  return `${WEEKDAYS_EN[weekday]}, ${p.day} ${MONTHS_EN[p.month - 1]} ${p.year}  ${time}`
+  return `${WEEKDAYS_EN[weekday]}, ${p.day} ${MONTHS_EN[p.month - 1]} ${p.year}`
 }
 
-export function formatTime(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  const p = addisParts(date)
-  return `${pad(p.hour)}:${pad(p.minute)}`
+export function formatTime(iso: string, lang: Lang = "en"): string {
+  return lang === "am" ? ethiopianTime(iso) : standardTime12(iso)
+}
+
+export function formatSlot(iso: string, lang: Lang): string {
+  if (Number.isNaN(new Date(iso).getTime())) return iso
+  return `${formatDay(iso, lang)}${SLOT_SEPARATOR}${formatTime(iso, lang)}`
 }
 
 export function nowDescription(): string {

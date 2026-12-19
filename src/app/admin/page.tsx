@@ -77,13 +77,13 @@ export default function AdminDashboard() {
 
   if (!allowed) return <LoadingSpinner label="Checking access..." />
   if (loading) return <LoadingSpinner label="Loading hospital data..." />
-  if (error) return <p className="max-w-4xl mx-auto px-4 sm:px-6 py-6 md:py-16 text-red-600">{error}</p>
+  if (error) return <p className="max-w-4xl mx-auto px-4 sm:px-6 py-6 md:py-16 text-danger">{error}</p>
 
   const statusStyles: Record<string, string> = {
     pending: "bg-tile text-ink/70",
     confirmed: "bg-primary/10 text-primary",
     completed: "bg-tile text-ink/50",
-    cancelled: "bg-red-50 text-red-600",
+    cancelled: "bg-danger-soft text-danger",
   }
 
   return (

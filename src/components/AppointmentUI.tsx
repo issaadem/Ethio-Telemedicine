@@ -1,32 +1,41 @@
 "use client"
-import { useLang } from "@/lib/useLang"
 import Link from "next/link"
 import { Video } from "lucide-react"
+import { useLang } from "@/lib/useLang"
 
 export type StatusFilter = "all" | "pending" | "confirmed" | "completed" | "cancelled"
 
-const filterList: { value: StatusFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "pending", label: "Pending" },
-  { value: "confirmed", label: "Confirmed" },
-  { value: "completed", label: "Completed" },
-  { value: "cancelled", label: "Cancelled" },
-]
+const filterList: StatusFilter[] = ["all", "pending", "confirmed", "completed", "cancelled"]
 
-const AM: Record<string, string> = { All: "ሁሉም", Pending: "በመጠባበቅ ላይ", Confirmed: "የተረጋገጠ", Completed: "የተጠናቀቀ", Cancelled: "የተሰረዘ", pending: "በመጠባበቅ ላይ", confirmed: "የተረጋገጠ", completed: "የተጠናቀቀ", cancelled: "የተሰረዘ" }
+const LABELS_EN: Record<string, string> = {
+  all: "All",
+  pending: "Pending",
+  confirmed: "Confirmed",
+  completed: "Completed",
+  cancelled: "Cancelled",
+}
+
+const LABELS_AM: Record<string, string> = {
+  all: "ሁሉም",
+  pending: "በመጠባበቅ ላይ",
+  confirmed: "የተረጋገጠ",
+  completed: "የተጠናቀቀ",
+  cancelled: "የተሰረዘ",
+}
 
 const statusStyles: Record<string, string> = {
-  pending: "bg-tile text-ink/70",
-  confirmed: "bg-primary/10 text-primary",
-  completed: "bg-tile text-ink/50",
-  cancelled: "bg-red-50 text-red-600",
+  pending: "bg-peach text-accent-dark",
+  confirmed: "bg-success-soft text-success",
+  completed: "bg-tile text-ink/60",
+  cancelled: "bg-danger-soft text-danger",
 }
 
 export function StatusBadge({ status }: { status: string }) {
-  const { t } = useLang()
+  const { lang } = useLang()
+  const label = (lang === "am" ? LABELS_AM : LABELS_EN)[status] ?? status
   return (
-    <span className={`inline-block text-xs font-medium px-2.5 py-1 rounded-full capitalize ${statusStyles[status] || "bg-tile text-ink/70"}`}>
-      {t(status, AM[status] ?? status)}
+    <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyles[status] || "bg-tile text-ink/70"}`}>
+      {label}
     </span>
   )
 }
@@ -36,9 +45,9 @@ export function JoinCallLink({ appointmentId }: { appointmentId: string }) {
   return (
     <Link
       href={`/call/${appointmentId}`}
-      className="btn-animated shrink-0 inline-flex items-center gap-1.5 bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded-full text-sm font-medium"
+      className="btn-animated inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold hover:bg-primary-dark"
     >
-      <Video className="w-4 h-4" />
+      <Video className="h-4 w-4" />
       {t("Join", "ይቀላቀሉ")}
     </Link>
   )
@@ -53,23 +62,24 @@ export function FilterTabs({
   value: StatusFilter
   onChange: (value: StatusFilter) => void
 }) {
-  const { t } = useLang()
+  const { lang } = useLang()
+  const labels = lang === "am" ? LABELS_AM : LABELS_EN
   return (
     <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {filterList.map((f) => {
-        const count = f.value === "all" ? items.length : items.filter((i) => i.status === f.value).length
-        const active = value === f.value
+        const count = f === "all" ? items.length : items.filter((i) => i.status === f).length
+        const active = value === f
         return (
           <button
-            key={f.value}
+            key={f}
             type="button"
-            onClick={() => onChange(f.value)}
+            onClick={() => onChange(f)}
             aria-pressed={active}
-            className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-              active ? "bg-primary text-white" : "bg-tile text-ink/70 hover:bg-border"
+            className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+              active ? "bg-primary" : "bg-tile text-ink/70 hover:bg-border"
             }`}
           >
-            {t(f.label, AM[f.label])} <span className={active ? "text-white/80" : "text-ink/50"}>{count}</span>
+            {labels[f]} <span className={active ? "opacity-80" : "text-ink/50"}>{count}</span>
           </button>
         )
       })}

@@ -1,4 +1,5 @@
 "use client"
+import Logo from "@/components/Logo"
 import { useState, useSyncExternalStore, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
@@ -117,8 +118,8 @@ function SidebarBody({
         } px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-4`}
       >
         <Link href="/" onClick={onNavigate} className="flex items-center gap-2 min-w-0">
-          <span className="w-8 h-8 rounded-full bg-primary shrink-0" />
-          {!compact && <span className="font-serif font-bold text-lg tracking-tight truncate">Ethio Telemedicine</span>}
+          <Logo size={36} variant="white" />
+          {!compact && <span className="font-serif font-bold text-lg tracking-tight truncate text-white">{t("Ethio Telemedicine", "ኢትዮ ቴሌሜዲሲን")}</span>}
         </Link>
         {headerAction}
       </div>
@@ -135,7 +136,7 @@ function SidebarBody({
               aria-label={t(item.label, item.am)}
               className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                 compact ? "justify-center" : ""
-              } ${active ? "bg-primary text-white" : "text-ink/70 hover:bg-tile hover:text-ink"}`}
+              } ${active ? "bg-white text-[#2C3269] shadow-sm" : "text-white/75 hover:bg-white/10 hover:text-white"}`}
             >
               <item.icon className="w-5 h-5 shrink-0" />
               {!compact && <span className="truncate">{t(item.label, item.am)}</span>}
@@ -144,10 +145,10 @@ function SidebarBody({
         })}
       </nav>
 
-      <div className="border-t border-border p-3 space-y-2">
-        {!compact && fullName && <p className="px-3 text-xs text-ink/50 truncate">{fullName}</p>}
+      <div className="border-t border-white/15 p-3 space-y-2">
+        {!compact && fullName && <p className="px-3 text-xs text-white/60 truncate">{fullName}</p>}
         <div className={`flex items-center ${compact ? "justify-center" : "justify-between px-3"}`}>
-          {!compact && <span className="text-sm text-ink/70">{t("Theme", "ገጽታ")}</span>}
+          {!compact && <span className="text-sm text-white/75">{t("Theme", "ገጽታ")}</span>}
           <ThemeToggle />
         </div>
         {!compact && <LanguageToggle />}
@@ -156,7 +157,7 @@ function SidebarBody({
           onClick={handleLogout}
           title={compact ? t("Log Out", "ይውጡ") : undefined}
           aria-label={t("Log Out", "ይውጡ")}
-          className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink/70 hover:bg-tile hover:text-red-600 transition-colors ${
+          className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/75 hover:bg-white/10 hover:text-white transition-colors ${
             compact ? "justify-center" : ""
           }`}
         >
@@ -176,7 +177,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const inCall = pathname.startsWith("/call/")
 
-  if (loading) return <LoadingSpinner label="Loading..." />
+  if (loading) return <LoadingSpinner label={t("Loading...", "በመጫን ላይ...")} />
 
   if (!role) {
     return (
@@ -189,12 +190,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
   }
 
   const iconButton =
-    "w-9 h-9 rounded-xl flex items-center justify-center text-ink/60 hover:bg-tile hover:text-ink transition-colors shrink-0"
+    "w-9 h-9 rounded-xl flex items-center justify-center text-white/70 hover:bg-white/10 hover:text-white transition-colors shrink-0"
 
   return (
-    <div className="flex flex-1 min-h-screen">
+    <div className="flex flex-1 min-h-dvh">
       <aside
-        className={`hidden md:flex sticky top-0 h-screen shrink-0 flex-col bg-surface border-r border-border transition-[width] duration-200 ${
+        className={`hidden md:flex sticky top-0 h-dvh shrink-0 flex-col bg-sidebar text-white border-r border-white/10 transition-[width] duration-200 ${
           collapsed ? "w-20" : "w-64"
         }`}
       >
@@ -219,7 +220,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       )}
       <aside
         aria-hidden={!mobileOpen}
-        className={`fixed inset-y-0 left-0 z-50 w-64 flex flex-col bg-surface border-r border-border transition-transform duration-200 md:hidden ${
+        className={`fixed inset-y-0 left-0 z-50 w-64 flex flex-col bg-sidebar text-white border-r border-white/10 transition-transform duration-200 md:hidden ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -238,13 +239,15 @@ export default function AppShell({ children }: { children: ReactNode }) {
         <div
           className={`${
             inCall ? "hidden" : "md:hidden"
-          } sticky top-0 z-30 flex items-center gap-3 bg-surface border-b border-border px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]`}
+          } mobile-bar sticky top-0 z-30 flex items-center gap-3 bg-sidebar text-white border-b border-white/10 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]`}
         >
           <button type="button" onClick={() => setMobileOpen(true)} aria-label={t("Open menu", "ማውጫውን ክፈት")} className={iconButton}>
             <Menu className="w-5 h-5" />
           </button>
-          <span className="font-serif font-bold tracking-tight">Ethio Telemedicine</span>
-          <span className="ml-auto"><LanguageToggle /></span>
+          <span className="flex items-center gap-2">
+            <Logo size={28} variant="white" />
+            <span className="font-serif font-bold tracking-tight">{t("Ethio Telemedicine", "ኢትዮ ቴሌሜዲሲን")}</span>
+          </span>
         </div>
         <main className={`flex-1 ${inCall ? "" : "pb-20 md:pb-0"}`}>{children}</main>
       </div>
