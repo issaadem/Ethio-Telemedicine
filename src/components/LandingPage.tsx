@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { supabase } from "@/lib/supabase"
-import { Heart, Baby, Brain, Stethoscope, Pill, ShieldCheck, MessageCircle } from "lucide-react"
+import { Heart, Baby, Brain, Stethoscope, Pill, ShieldCheck, Bot } from "lucide-react"
 
 const specialties = [
   { icon: Heart, label: "Cardiology" },
@@ -35,10 +35,8 @@ const AM: Record<string, string> = {
   "Psychiatry": "የአእምሮ ሕክምና",
   "Doctors": "ሐኪሞች",
   "Book an appointment": "ቀጠሮ ይያዙ",
-  "Symptom Checker": "የሕመም ምልክት መፈተሻ",
-  "AI-guided triage": "በሰው ሠራሽ አስተውሎት የሚመራ ምርመራ አቅጣጫ",
-  "Voice Checker": "በድምፅ መፈተሻ",
-  "Speak in Amharic": "በአማርኛ ይናገሩ",
+  "Book Appointment": "ቀጠሮ ይያዙ",
+  "Choose day and time": "ቀንና ሰዓት ይምረጡ",
   "My Records": "የሕክምና መዝገቤ",
   "History & prescriptions": "ታሪክና የመድኃኒት ማዘዣ",
   "Meseret, Debre Berhan": "መሠረት ደብረ ብርሃን",
@@ -76,15 +74,21 @@ export default function LandingPage() {
           {loggedIn === true && (
             <div className="flex flex-wrap gap-3 md:gap-4 justify-center mb-8 md:mb-14">
               <Link href="/book" className="btn-animated bg-primary hover:bg-primary-dark text-white px-6 md:px-8 py-3 md:py-3.5 rounded-full font-medium">{t("Book an Appointment", "ቀጠሮ ይያዙ")}</Link>
-              <Link href="/symptom-check" className="btn-animated border border-border bg-surface px-6 md:px-8 py-3 md:py-3.5 rounded-full font-medium hover:border-primary">{t("Try Symptom Checker", "ምልክት መፈተሻውን ይሞክሩ")}</Link>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event("open-assistant"))}
+                className="btn-animated inline-flex items-center gap-2 border border-border bg-surface px-6 md:px-8 py-3 md:py-3.5 rounded-full font-medium hover:border-primary"
+              >
+                <Bot className="w-4 h-4 text-primary" />
+                {t("Booking Assistant", "የቀጠሮ ረዳት")}
+              </button>
             </div>
           )}
 
           <div className="grid grid-cols-2 sm:flex sm:flex-wrap justify-center gap-3 mb-10 md:mb-16">
             {[
               { label: "Doctors", desc: "Book an appointment", href: "/doctors" },
-              { label: "Symptom Checker", desc: "AI-guided triage", href: "/symptom-check", featured: true },
-              { label: "Voice Checker", desc: "Speak in Amharic", href: "/voice-check" },
+              { label: "Book Appointment", desc: "Choose day and time", href: "/book", featured: true },
               { label: "My Records", desc: "History & prescriptions", href: "/records" },
             ].map((item) => (
               <Link
@@ -138,10 +142,10 @@ export default function LandingPage() {
 
           <div className="hidden md:block absolute -left-10 top-8 card p-4 w-48">
             <div className="flex items-center gap-2 mb-1">
-              <MessageCircle className="w-4 h-4 text-accent" />
-              <p className="font-semibold text-sm">{t("Symptom Checker", "የሕመም ምልክት መፈተሻ")}</p>
+              <Bot className="w-4 h-4 text-accent" />
+              <p className="font-semibold text-sm">{t("Booking Assistant", "የቀጠሮ ረዳት")}</p>
             </div>
-            <p className="text-xs text-ink/50">{t("Free for every patient", "ለሁሉም ታካሚ ነፃ")}</p>
+            <p className="text-xs text-ink/50">{t("Voice-guided in Amharic", "በአማርኛ በድምፅ የሚመራ")}</p>
           </div>
 
           <div className="hidden md:block absolute -right-8 bottom-10 card p-4 w-48">
@@ -186,12 +190,12 @@ export default function LandingPage() {
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-20 grid md:grid-cols-2 gap-6 md:gap-12 items-center">
         <div className="order-2 md:order-1">
-          <h2 className="text-2xl md:text-3xl font-bold mb-3 md:mb-4">{t("Instant AI Symptom Guidance", "ፈጣን የሰው ሠራሽ አስተውሎት የምልክት መመሪያ")}</h2>
-          <p className="text-ink/60 mb-8">{t("Describe how you feel, in Amharic or English, by text or by voice, and get guided toward the right specialty or urgent in-person care in minutes.", "የሚሰማዎትን በአማርኛ ወይም በእንግሊዝኛ በጽሑፍ ወይም በድምፅ ይግለጹ በደቂቃዎች ወደ ትክክለኛው ስፔሻሊቲ ወይም ወደ አስቸኳይ ሕክምና ይመሩ")}</p>
-          <Link href="/symptom-check" className="btn-animated inline-block bg-primary hover:bg-primary-dark text-white px-6 md:px-8 py-3 md:py-3.5 rounded-full font-medium">{t("Try Symptom Checker", "ምልክት መፈተሻውን ይሞክሩ")}</Link>
+          <h2 className="text-2xl md:text-3xl font-bold mb-3 md:mb-4">{t("Voice-Guided Booking Assistant", "በድምፅ የሚመራ የቀጠሮ ረዳት")}</h2>
+          <p className="text-ink/60 mb-8">{t("Describe how you feel in Amharic or English, by text or by voice, and our booking assistant guides you straight to the right doctor and time.", "የሚሰማዎትን በአማርኛ ወይም በእንግሊዝኛ በጽሑፍ ወይም በድምፅ ይግለጹ፤ የቀጠሮ ረዳታችን ወደ ትክክለኛው ሐኪምና ሰዓት ይመራዎታል።")}</p>
+          <Link href={loggedIn ? "/book" : "/signup"} className="btn-animated inline-block bg-primary hover:bg-primary-dark text-white px-6 md:px-8 py-3 md:py-3.5 rounded-full font-medium">{t("Get Started", "ይጀምሩ")}</Link>
         </div>
         <div className="order-1 md:order-2 card h-40 md:h-72 flex items-center justify-center">
-          <MessageCircle className="w-16 h-16 text-primary/25" />
+          <Bot className="w-16 h-16 text-primary/25" />
         </div>
       </section>
 

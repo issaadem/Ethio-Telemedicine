@@ -4,18 +4,18 @@ import { useState, useSyncExternalStore, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import {
+  Activity,
+  Bell,
   CalendarCheck,
   CalendarPlus,
   FileText,
   LayoutDashboard,
   LogOut,
   Menu,
-  MessageCircle,
-  Mic,
   PanelLeftClose,
   PanelLeftOpen,
-  ShieldCheck,
   Stethoscope,
+  Wallet,
   X,
   type LucideIcon,
 } from "lucide-react"
@@ -28,6 +28,7 @@ import LanguageToggle from "@/components/LanguageToggle"
 import { useLang } from "@/lib/useLang"
 import LoadingSpinner from "@/components/LoadingSpinner"
 import AssistantWidget from "@/components/assistant/AssistantWidget"
+import AlertInboxBanner from "@/components/AlertInboxBanner"
 
 interface NavItem {
   href: string
@@ -43,16 +44,16 @@ const navByRole: Record<Role, NavItem[]> = {
     { href: "/book", label: "Book Appointment", am: "ቀጠሮ ይያዙ", icon: CalendarPlus },
     { href: "/my-appointments", label: "My Appointments", am: "ቀጠሮዎቼ", icon: CalendarCheck },
     { href: "/records", label: "Records", am: "የሕክምና መዝገብ", icon: FileText },
-    { href: "/symptom-check", label: "Symptom Checker", am: "የሕመም ምልክት መፈተሻ", icon: MessageCircle },
-    { href: "/voice-check", label: "Voice Checker", am: "በድምፅ መፈተሻ", icon: Mic },
   ],
   doctor: [
     { href: "/", label: "Home", am: "መነሻ", icon: LayoutDashboard },
     { href: "/dashboard", label: "Appointments", am: "ቀጠሮዎች", icon: CalendarCheck },
   ],
   admin: [
-    { href: "/", label: "Home", am: "መነሻ", icon: LayoutDashboard },
-    { href: "/admin", label: "Admin Dashboard", am: "የአስተዳዳሪ ዳሽቦርድ", icon: ShieldCheck },
+    { href: "/", label: "Dashboard", am: "ዳሽቦርድ", icon: LayoutDashboard },
+    { href: "/admin/live-feed", label: "Live Feed", am: "ቀጥታ ዝርዝር", icon: Activity },
+    { href: "/admin/finance", label: "Finance", am: "ፋይናንስ", icon: Wallet },
+    { href: "/admin/alerts", label: "Alerts", am: "ማስጠንቀቂያዎች", icon: Bell },
   ],
 }
 
@@ -126,7 +127,10 @@ function SidebarBody({
 
       <nav className="flex-1 overflow-y-auto px-3 py-2 space-y-1">
         {items.map((item) => {
-          const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)
+          const active =
+            item.href === "/"
+              ? pathname === "/" || (role === "admin" && pathname === "/admin")
+              : pathname.startsWith(item.href)
           return (
             <Link
               key={item.href}
@@ -193,7 +197,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
     "w-9 h-9 rounded-xl flex items-center justify-center text-white/70 hover:bg-white/10 hover:text-white transition-colors shrink-0"
 
   return (
-    <div className="flex flex-1 min-h-dvh">
+    <div className="flex w-full min-w-0 flex-1 min-h-dvh">
       <aside
         className={`hidden md:flex sticky top-0 h-dvh shrink-0 flex-col bg-sidebar text-white border-r border-white/10 transition-[width] duration-200 ${
           collapsed ? "w-20" : "w-64"
@@ -239,17 +243,22 @@ export default function AppShell({ children }: { children: ReactNode }) {
         <div
           className={`${
             inCall ? "hidden" : "md:hidden"
-          } mobile-bar sticky top-0 z-30 flex items-center gap-3 bg-sidebar text-white border-b border-white/10 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]`}
+          } sticky top-0 z-30 w-full px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pointer-events-none`}
         >
-          <button type="button" onClick={() => setMobileOpen(true)} aria-label={t("Open menu", "ማውጫውን ክፈት")} className={iconButton}>
-            <Menu className="w-5 h-5" />
-          </button>
-          <span className="flex items-center gap-2">
-            <Logo size={28} variant="white" />
-            <span className="font-serif font-bold tracking-tight">{t("Ethio Telemedicine", "ኢትዮ ቴሌሜዲሲን")}</span>
-          </span>
+          <div className="mobile-bar pointer-events-auto flex w-full items-center gap-3 rounded-2xl bg-sidebar text-white border border-white/15 px-3 py-2.5 shadow-lg">
+            <button type="button" onClick={() => setMobileOpen(true)} aria-label={t("Open menu", "ማውጫውን ክፈት")} className={iconButton}>
+              <Menu className="w-5 h-5" />
+            </button>
+            <span className="flex items-center gap-2 min-w-0">
+              <Logo size={28} variant="white" />
+              <span className="font-serif font-bold tracking-tight truncate">{t("Ethio Telemedicine", "ኢትዮ ቴሌሜዲሲን")}</span>
+            </span>
+          </div>
         </div>
-        <main className={`flex-1 ${inCall ? "" : "pb-20 md:pb-0"}`}>{children}</main>
+        <main className={`flex-1 ${inCall ? "" : "pb-20 md:pb-0"}`}>
+          {!inCall && <AlertInboxBanner />}
+          {children}
+        </main>
       </div>
 
       <AssistantWidget />

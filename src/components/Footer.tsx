@@ -5,9 +5,9 @@ import Link from "next/link"
 
 const columns = [
   { title: "Ethio Telemedicine", links: [{ label: "About Ethio Hospital", href: "/" }, { label: "Contact", href: "/" }] },
-  { title: "For Patients", links: [{ label: "Find a Doctor", href: "/doctors" }, { label: "Book Appointment", href: "/book" }, { label: "Symptom Checker", href: "/symptom-check" }] },
+  { title: "For Patients", links: [{ label: "Find a Doctor", href: "/doctors" }, { label: "Book Appointment", href: "/book" }] },
   { title: "For Doctors", links: [{ label: "Doctor Dashboard", href: "/dashboard" }] },
-  { title: "More", links: [{ label: "My Records", href: "/records" }, { label: "Voice Checker", href: "/voice-check" }] },
+  { title: "More", links: [{ label: "My Records", href: "/records" }] },
 ]
 
 const AM: Record<string, string> = {
@@ -19,10 +19,8 @@ const AM: Record<string, string> = {
   "Contact": "ያግኙን",
   "Find a Doctor": "ሐኪም ይፈልጉ",
   "Book Appointment": "ቀጠሮ ይያዙ",
-  "Symptom Checker": "የሕመም ምልክት መፈተሻ",
   "Doctor Dashboard": "የሐኪም ዳሽቦርድ",
   "My Records": "የሕክምና መዝገቤ",
-  "Voice Checker": "በድምፅ መፈተሻ"
 }
 
 export default function Footer() {

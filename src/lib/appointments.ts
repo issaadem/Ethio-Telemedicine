@@ -1,4 +1,4 @@
-import { formatSlot } from "@/lib/ethioDate"
+import { addDaysISO, dateInAddis, formatSlot, todayInAddis } from "@/lib/ethioDate"
 
 interface HasDate {
   scheduled_at: string
@@ -27,4 +27,26 @@ export function formatWhen(iso: string, locale?: string) {
 
 export function isUpcoming(iso: string) {
   return new Date(iso).getTime() > Date.now()
+}
+
+export function appointmentDayISO(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ""
+  return dateInAddis(d)
+}
+
+export function relativeDayBadge(iso: string, lang: "am" | "en"): { label: string; tone: "today" | "tomorrow" | "past" } | null {
+  const day = appointmentDayISO(iso)
+  if (!day) return null
+  const today = todayInAddis()
+  if (day === today) {
+    return { label: lang === "am" ? "ዛሬ" : "Today", tone: "today" }
+  }
+  if (day === addDaysISO(today, 1)) {
+    return { label: lang === "am" ? "ነገ" : "Tomorrow", tone: "tomorrow" }
+  }
+  if (day < today) {
+    return { label: lang === "am" ? "ያለፈ" : "Past", tone: "past" }
+  }
+  return null
 }

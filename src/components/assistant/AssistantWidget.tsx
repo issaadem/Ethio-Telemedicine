@@ -276,12 +276,7 @@ export default function AssistantWidget() {
     }
   }, [role])
 
-  if (role !== "patient") return null
-
-  const hidden = HIDDEN_PREFIXES.some((p) => pathname.startsWith(p))
-  const guidedActive = open && !hidden
-
-  function openAssistant() {
+  const openAssistant = useCallback(() => {
     const ctx = ensureContext()
     if (ctx && ctx.state === "suspended") {
       void ctx.resume().catch(() => undefined)
@@ -292,7 +287,19 @@ export default function AssistantWidget() {
     if (stepRef.current === "problem") playCue("greeting")
     else if (stepRef.current === "doctors") playCue("doctors")
     else if (stepRef.current === "schedule") playCue("schedule")
-  }
+  }, [ensureContext, playCue])
+
+  useEffect(() => {
+    if (role !== "patient") return
+    const onOpen = () => openAssistant()
+    window.addEventListener("open-assistant", onOpen)
+    return () => window.removeEventListener("open-assistant", onOpen)
+  }, [role, openAssistant])
+
+  if (role !== "patient") return null
+
+  const hidden = HIDDEN_PREFIXES.some((p) => pathname.startsWith(p))
+  const guidedActive = open && !hidden
 
   function closeAssistant() {
     stopAudio()
