@@ -218,65 +218,76 @@ export default function AdminDashboardView({ firstName }: { firstName?: string }
   )
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 md:py-10 space-y-6">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 md:py-10 space-y-5">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          {firstName && (
-            <p className="text-sm font-semibold text-accent mb-0.5">
-              {t(`Hello, ${firstName}`, `ሰላም ${firstName}`)}
-            </p>
-          )}
-          <h1 className="text-2xl md:text-3xl font-bold">{t("Hospital Admin Dashboard", "የሆስፒታል አስተዳዳሪ ዳሽቦርድ")}</h1>
-          <p className="text-sm text-ink/60 mt-1">
-            {t(
-              "Live overview of doctors, patients, daily bookings, revenue, and alerts.",
-              "የሐኪሞች፣ የታካሚዎች፣ የዕለቱ ቀጠሮዎች፣ የገቢ እና የማስጠንቀቂያዎች ቀጥታ እይታ።"
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            {firstName && (
+              <p className="text-sm font-semibold text-accent mb-0.5">
+                {t(`Hello, ${firstName}`, `ሰላም ${firstName}`)}
+              </p>
             )}
-          </p>
+            <h1 className="text-2xl md:text-3xl font-bold">{t("Hospital Admin Dashboard", "የሆስፒታል አስተዳዳሪ ዳሽቦርድ")}</h1>
+            <p className="text-sm text-ink/60 mt-1">
+              {t(
+                "Live overview of doctors, patients, daily bookings, revenue, and alerts.",
+                "የሐኪሞች፣ የታካሚዎች፣ የዕለቱ ቀጠሮዎች፣ የገቢ እና የማስጠንቀቂያዎች ቀጥታ እይታ።"
+              )}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void load(true)}
+            disabled={refreshing}
+            aria-label={t("Refresh data", "መረጃ አድስ")}
+            className="lg:hidden flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-ink/70 hover:border-primary hover:text-primary"
+          >
+            <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+          </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-3 gap-2 lg:flex lg:items-center">
           <Link
             href="/admin/live-feed"
-            className="btn-animated inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold hover:bg-primary-dark"
+            className="btn-animated flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 rounded-2xl lg:rounded-full bg-primary px-2.5 py-2.5 lg:px-4 lg:py-2 text-xs sm:text-sm font-semibold text-center hover:bg-primary-dark"
           >
-            <Activity className="h-4 w-4" />
-            {t("Live Feed", "ቀጥታ ዝርዝር")}
+            <Activity className="h-4 w-4 shrink-0" />
+            <span className="truncate max-w-full">{t("Live Feed", "ቀጥታ ዝርዝር")}</span>
           </Link>
           <Link
             href="/admin/finance"
-            className="btn-animated inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-4 py-2 text-sm font-semibold hover:border-primary"
+            className="btn-animated flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 rounded-2xl lg:rounded-full border border-border bg-surface px-2.5 py-2.5 lg:px-4 lg:py-2 text-xs sm:text-sm font-semibold text-center hover:border-primary"
           >
-            <Wallet className="h-4 w-4 text-primary" />
-            {t("Finance", "ፋይናንስ")}
+            <Wallet className="h-4 w-4 shrink-0 text-primary" />
+            <span className="truncate max-w-full">{t("Finance", "ፋይናንስ")}</span>
           </Link>
           <Link
             href="/admin/alerts"
-            className="btn-animated inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-4 py-2 text-sm font-semibold hover:border-primary"
+            className="btn-animated flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 rounded-2xl lg:rounded-full border border-border bg-surface px-2.5 py-2.5 lg:px-4 lg:py-2 text-xs sm:text-sm font-semibold text-center hover:border-primary"
           >
-            <Bell className="h-4 w-4 text-accent" />
-            {t("Send Alert", "ማስጠንቀቂያ ላክ")}
+            <Bell className="h-4 w-4 shrink-0 text-accent" />
+            <span className="truncate max-w-full">{t("Send Alert", "ማስጠንቀቂያ")}</span>
           </Link>
           <button
             type="button"
             onClick={() => void load(true)}
             disabled={refreshing}
             aria-label={t("Refresh data", "መረጃ አድስ")}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface text-ink/70 hover:border-primary hover:text-primary"
+            className="hidden lg:flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-ink/70 hover:border-primary hover:text-primary"
           >
             <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
           </button>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-full bg-tile p-1">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="grid grid-cols-4 sm:inline-flex rounded-full bg-tile p-1 w-full sm:w-auto">
           {(
             [
-              ["7d", t("7 Days", "7 ቀናት")],
-              ["14d", t("14 Days", "14 ቀናት")],
-              ["30d", t("30 Days", "30 ቀናት")],
-              ["all", t("All Time", "ሁሉም ጊዜ")],
+              ["7d", t("7 Days", "7 ቀን")],
+              ["14d", t("14 Days", "14 ቀን")],
+              ["30d", t("30 Days", "30 ቀን")],
+              ["all", t("All Time", "ሁሉም")],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -284,7 +295,7 @@ export default function AdminDashboardView({ firstName }: { firstName?: string }
               type="button"
               onClick={() => setTimeframe(id)}
               aria-pressed={timeframe === id}
-              className={`rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-semibold transition-colors ${
+              className={`rounded-full px-2 sm:px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-center transition-colors ${
                 timeframe === id ? "bg-primary" : "text-ink/70 hover:text-ink"
               }`}
             >
@@ -297,7 +308,7 @@ export default function AdminDashboardView({ firstName }: { firstName?: string }
           aria-label={t("Filter by specialty", "በስፔሻሊቲ አጣራ")}
           value={specialtyFilter}
           onChange={(e) => setSpecialtyFilter(e.target.value)}
-          className="rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium text-ink focus:border-primary focus:outline-none"
+          className="w-full sm:w-auto rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium text-ink focus:border-primary focus:outline-none"
         >
           <option value="all">{t("All Specialties", "ሁሉም ስፔሻሊቲዎች")}</option>
           {data.specialties.map((s) => (
@@ -581,17 +592,17 @@ export default function AdminDashboardView({ firstName }: { firstName?: string }
         </section>
       </div>
 
-      <section className="card p-5 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2.5 w-2.5">
+      <section className="card min-w-0 p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="relative flex h-2.5 w-2.5 shrink-0">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75" />
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-success" />
             </span>
             <h2 className="text-base font-bold">{t("Recent Booked Appointments (Live)", "የቅርብ ጊዜ ቀጠሮዎች (ቀጥታ)")}</h2>
           </div>
-          <Link href="/admin/live-feed" className="text-xs font-semibold text-primary hover:underline">
-            {t("Open Live Feed & Filters", "ቀጥታ ዝርዝር እና ማጣሪያ")}
+          <Link href="/admin/live-feed" className="text-xs font-semibold text-primary hover:underline shrink-0">
+            {t("Open Live Feed", "ቀጥታ ዝርዝር ክፈት")}
           </Link>
         </div>
 
@@ -600,20 +611,22 @@ export default function AdminDashboardView({ firstName }: { firstName?: string }
         ) : (
           <div className="grid gap-2.5 md:grid-cols-2">
             {computed.recentBookings.map((appt) => (
-              <div key={appt.id} className="flex items-start justify-between gap-3 rounded-2xl bg-tile p-3.5">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold truncate">
+              <div key={appt.id} className="min-w-0 rounded-2xl bg-tile p-3.5 space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-sm font-semibold min-w-0 break-words">
                     {appt.patientName} <span className="font-normal text-ink/55">{t("with", "ከ")}</span>{" "}
                     {doctorLabel(appt.doctorName, lang)}
                   </p>
-                  <p className="text-xs text-primary truncate">
-                    <Specialty name={appt.specialty} /> · {formatSlot(appt.scheduled_at, lang)}
-                  </p>
-                  <p className="text-[11px] text-ink/50 mt-0.5">
-                    {t("Booked:", "የተያዘበት፦")} {formatSlot(appt.created_at, lang)}
-                  </p>
+                  <div className="shrink-0">
+                    <StatusBadge status={appt.status} />
+                  </div>
                 </div>
-                <StatusBadge status={appt.status} />
+                <p className="text-xs text-primary break-words">
+                  <Specialty name={appt.specialty} /> · {formatSlot(appt.scheduled_at, lang)}
+                </p>
+                <p className="text-[11px] text-ink/50 break-words">
+                  {t("Booked:", "የተያዘበት፦")} {formatSlot(appt.created_at, lang)}
+                </p>
               </div>
             ))}
           </div>
@@ -658,7 +671,7 @@ export default function AdminDashboardView({ firstName }: { firstName?: string }
         {directoryTab === "doctors" ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {filteredDoctors.map((doc) => (
-              <div key={doc.id} className="card p-4 space-y-3">
+              <div key={doc.id} className="card min-w-0 p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start gap-3 min-w-0">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-tile">
@@ -699,7 +712,7 @@ export default function AdminDashboardView({ firstName }: { firstName?: string }
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {filteredPatients.map((p) => (
-              <div key={p.id} className="card p-4 flex items-center justify-between gap-3">
+              <div key={p.id} className="card min-w-0 p-4 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-tile">
                     <Users className="h-5 w-5 text-primary" />
