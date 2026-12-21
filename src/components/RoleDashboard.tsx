@@ -9,6 +9,7 @@ import {
   Bot,
   CalendarCheck,
   CalendarDays,
+  CalendarPlus,
   Check,
   CheckCircle2,
   Clock,
@@ -62,9 +63,9 @@ const AM: Record<string, string> = {
 }
 
 const primaryButton =
-  "btn-animated bg-primary hover:bg-primary-dark text-white px-6 py-3 md:px-8 md:py-3.5 rounded-full font-medium"
+  "btn-animated inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white px-6 py-3 md:px-8 md:py-3.5 rounded-full font-medium"
 const outlineButton =
-  "btn-animated border border-border bg-surface px-6 py-3 md:px-8 md:py-3.5 rounded-full font-medium hover:border-primary"
+  "btn-animated inline-flex items-center justify-center gap-2 border border-border bg-surface px-6 py-3 md:px-8 md:py-3.5 rounded-full font-medium hover:border-primary"
 
 const patientTiles: { label: string; desc: string; href: string; icon: LucideIcon }[] = [
   { label: "Doctors", desc: "Browse specialists", href: "/doctors", icon: Stethoscope },
@@ -79,7 +80,7 @@ function Hero({ eyebrow, text, children }: { eyebrow: string; text: string; chil
       <p className="text-accent font-semibold mb-2">{eyebrow}</p>
       <h1 className="text-2xl sm:text-3xl md:text-5xl font-bold leading-tight mb-3">{t("Welcome to Ethio Hospital", "ወደ ኢትዮ ሆስፒታል እንኳን ደህና መጡ")}</h1>
       <p className="text-sm md:text-base text-ink/60 max-w-xl mb-5 md:mb-8">{text}</p>
-      <div className="flex flex-wrap gap-3">{children}</div>
+      <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5 sm:gap-3">{children}</div>
     </section>
   )
 }
@@ -115,11 +116,14 @@ function PatientDashboard({ userId, firstName }: { userId: string; firstName: st
         eyebrow={t(`Hello, ${firstName}`, `ሰላም ${firstName}`)}
         text={t("Book a video consultation with an Ethio Hospital specialist, or open the Booking Assistant to get guided in Amharic or English.", "ከኢትዮ ሆስፒታል ስፔሻሊስት ጋር የቪዲዮ ምክክር ይያዙ ወይም በአማርኛና በእንግሊዝኛ የሚመራውን የቀጠሮ ረዳት ይጠቀሙ።")}
       >
-        <Link href="/book" className={primaryButton}>{t("Book Appointment", "ቀጠሮ ይያዙ")}</Link>
+        <Link href="/book" className={`${primaryButton} w-full sm:w-auto`}>
+          <CalendarPlus className="w-4 h-4" />
+          {t("Book Appointment", "ቀጠሮ ይያዙ")}
+        </Link>
         <button
           type="button"
           onClick={() => window.dispatchEvent(new Event("open-assistant"))}
-          className={`${outlineButton} inline-flex items-center gap-2`}
+          className={`${outlineButton} w-full sm:w-auto`}
         >
           <Bot className="w-4 h-4 text-primary" />
           {t("Booking Assistant", "የቀጠሮ ረዳት")}

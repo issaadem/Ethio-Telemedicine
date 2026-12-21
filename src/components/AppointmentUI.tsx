@@ -65,7 +65,7 @@ export function FilterTabs({
   const { lang } = useLang()
   const labels = lang === "am" ? LABELS_AM : LABELS_EN
   return (
-    <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="flex flex-wrap gap-1.5 sm:gap-2">
       {filterList.map((f) => {
         const count = f === "all" ? items.length : items.filter((i) => i.status === f).length
         const active = value === f
@@ -75,7 +75,7 @@ export function FilterTabs({
             type="button"
             onClick={() => onChange(f)}
             aria-pressed={active}
-            className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+            className={`whitespace-nowrap rounded-full px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-semibold transition-colors ${
               active ? "bg-primary" : "bg-tile text-ink/70 hover:bg-border"
             }`}
           >

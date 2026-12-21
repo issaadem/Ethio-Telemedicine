@@ -181,12 +181,14 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const inCall = pathname.startsWith("/call/")
 
+  const isAuthPage = pathname === "/login" || pathname === "/signup"
+
   if (loading) return <LoadingSpinner label={t("Loading...", "በመጫን ላይ...")} />
 
   if (!role) {
     return (
       <div className="flex flex-col flex-1">
-        <NavBar />
+        {!isAuthPage && <NavBar />}
         <main className="flex-1">{children}</main>
         <Footer />
       </div>

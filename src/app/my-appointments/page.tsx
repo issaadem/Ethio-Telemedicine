@@ -192,8 +192,8 @@ export default function MyAppointmentsPage() {
   const showSections = filter === "all" && !selectedDay
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 md:py-10 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 md:py-10 space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold">{t("My Appointments", "ቀጠሮዎቼ")}</h1>
           <p className="text-sm text-ink/60 mt-1">
@@ -205,46 +205,46 @@ export default function MyAppointmentsPage() {
         </div>
         <Link
           href="/book"
-          className="btn-animated inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold hover:bg-primary-dark"
+          className="btn-animated inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 sm:py-2.5 text-sm font-semibold hover:bg-primary-dark shrink-0"
         >
           <Plus className="h-4 w-4" />
           {t("Book Appointment", "ቀጠሮ ይያዙ")}
         </Link>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 sm:gap-4">
-        <div className="card p-3 sm:p-4 flex items-center gap-3">
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+        <div className="card p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between sm:justify-start gap-2 sm:gap-3">
           <span className="hidden sm:flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-peach text-accent-dark">
             <Clock className="h-5 w-5" />
           </span>
-          <div>
-            <p className="text-xl sm:text-2xl font-bold font-serif">{counts.pending}</p>
-            <p className="text-xs text-ink/60">{t("Needs confirmation", "ማረጋገጫ የሚጠብቅ")}</p>
+          <div className="min-w-0">
+            <p className="text-xl sm:text-2xl font-bold font-serif leading-none">{counts.pending}</p>
+            <p className="mt-1.5 text-[11px] sm:text-xs leading-tight text-ink/65">{t("Needs confirmation", "ማረጋገጫ የሚጠብቅ")}</p>
           </div>
         </div>
-        <div className="card p-3 sm:p-4 flex items-center gap-3">
+        <div className="card p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between sm:justify-start gap-2 sm:gap-3">
           <span className="hidden sm:flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-success-soft text-success">
             <CheckCircle2 className="h-5 w-5" />
           </span>
-          <div>
-            <p className="text-xl sm:text-2xl font-bold font-serif">{counts.confirmedUpcoming}</p>
-            <p className="text-xs text-ink/60">{t("Confirmed upcoming", "የተረጋገጡ")}</p>
+          <div className="min-w-0">
+            <p className="text-xl sm:text-2xl font-bold font-serif leading-none">{counts.confirmedUpcoming}</p>
+            <p className="mt-1.5 text-[11px] sm:text-xs leading-tight text-ink/65">{t("Confirmed upcoming", "የተረጋገጡ")}</p>
           </div>
         </div>
-        <div className="card p-3 sm:p-4 flex items-center gap-3">
+        <div className="card p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between sm:justify-start gap-2 sm:gap-3">
           <span className="hidden sm:flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-tile text-primary">
             <CalendarDays className="h-5 w-5" />
           </span>
-          <div>
-            <p className="text-xl sm:text-2xl font-bold font-serif">{counts.completed}</p>
-            <p className="text-xs text-ink/60">{t("Completed", "የተጠናቀቁ")}</p>
+          <div className="min-w-0">
+            <p className="text-xl sm:text-2xl font-bold font-serif leading-none">{counts.completed}</p>
+            <p className="mt-1.5 text-[11px] sm:text-xs leading-tight text-ink/65">{t("Completed", "የተጠናቀቁ")}</p>
           </div>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <FilterTabs items={appointments} value={filter} onChange={setFilter} />
-        <div className="inline-flex rounded-full bg-tile p-1">
+        <div className="grid grid-cols-2 sm:inline-flex rounded-full bg-tile p-1 w-full sm:w-auto shrink-0">
           <button
             type="button"
             onClick={() => {
@@ -252,7 +252,7 @@ export default function MyAppointmentsPage() {
               setSelectedDay("")
             }}
             aria-pressed={view === "list"}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
+            className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-semibold transition-colors ${
               view === "list" ? "bg-primary" : "text-ink/70 hover:text-ink"
             }`}
           >
@@ -263,7 +263,7 @@ export default function MyAppointmentsPage() {
             type="button"
             onClick={() => setView("calendar")}
             aria-pressed={view === "calendar"}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
+            className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-semibold transition-colors ${
               view === "calendar" ? "bg-primary" : "text-ink/70 hover:text-ink"
             }`}
           >

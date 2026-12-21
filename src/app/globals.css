@@ -87,13 +87,38 @@ h1, h2, h3 {
 }
 
 .btn-animated {
-  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-animated:active {
+  transform: scale(0.97);
 }
 
 @media (hover: hover) {
   .btn-animated:hover {
-    box-shadow: 0 8px 20px -8px rgba(44, 50, 105, 0.4);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px -8px rgba(44, 50, 105, 0.42);
   }
+}
+
+.card-interactive {
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+@media (hover: hover) {
+  .card-interactive:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 36px -16px rgba(26, 32, 66, 0.24);
+  }
+}
+
+@keyframes float-gentle {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+.float-gentle {
+  animation: float-gentle 5s ease-in-out infinite;
 }
 
 .bg-primary {
@@ -123,7 +148,7 @@ h1, h2, h3 {
   outline-offset: 2px;
 }
 
-html { scrollbar-gutter: stable; overflow-x: clip; }
+html { scrollbar-gutter: stable; overflow-x: clip; scroll-behavior: smooth; }
 body { overflow-x: clip; }
 img { max-width: 100%; }
 aside nav { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.3) transparent; }
@@ -219,5 +244,7 @@ html:lang(am) aside :is(nav a, button) { font-size: 0.95rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-enter, .assistant-attn, .assistant-popup, .logo-loader, .logo-loader-ecg { animation: none; }
+  html { scroll-behavior: auto; }
+  .hero-enter, .assistant-attn, .assistant-popup, .logo-loader, .logo-loader-ecg, .float-gentle { animation: none; }
+  .btn-animated, .card-interactive, .reveal-item { transition: none; opacity: 1; transform: none; }
 }
