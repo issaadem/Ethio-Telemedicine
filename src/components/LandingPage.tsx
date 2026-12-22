@@ -198,6 +198,52 @@ const faqs = [
   },
 ]
 
+function startAutoScroll(el: HTMLElement, count: number, direction: 1 | -1, isPaused: () => boolean) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {}
+  if (el.children.length / count < 2) return () => {}
+  let raf = 0
+  let last = performance.now()
+  let pos = 0
+  let started = false
+  let visible = true
+  const observer = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+  })
+  observer.observe(el)
+  const SPEED = 38
+
+  const tick = (now: number) => {
+    const dt = Math.min(now - last, 64) / 1000
+    last = now
+    const first = el.children[0] as HTMLElement
+    const next = el.children[count] as HTMLElement
+    const loop = next.offsetLeft - first.offsetLeft
+    if (loop > 0) {
+      if (!started) {
+        el.scrollLeft = loop
+        pos = loop
+        started = true
+      }
+      if (isPaused() || !visible || document.hidden) {
+        if (el.scrollLeft < 1) el.scrollLeft += loop
+        else if (el.scrollLeft >= loop * 2) el.scrollLeft -= loop
+        pos = el.scrollLeft
+      } else {
+        pos += direction * SPEED * dt
+        while (pos >= loop * 2) pos -= loop
+        while (pos < 1) pos += loop
+        el.scrollLeft = pos
+      }
+    }
+    raf = requestAnimationFrame(tick)
+  }
+  raf = requestAnimationFrame(tick)
+  return () => {
+    cancelAnimationFrame(raf)
+    observer.disconnect()
+  }
+}
+
 export default function LandingPage() {
   const { lang, t } = useLang()
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null)
@@ -207,6 +253,26 @@ export default function LandingPage() {
   const [playingSample, setPlayingSample] = useState(false)
   const carouselRef = useRef<HTMLDivElement>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const hoverRef = useRef(false)
+  const holdUntilRef = useRef(0)
+
+  function hold(ms: number) {
+    holdUntilRef.current = performance.now() + ms
+  }
+
+  const storiesRef = useRef<HTMLDivElement>(null)
+  const hoverStoriesRef = useRef(false)
+  const holdStoriesRef = useRef(0)
+
+  function holdStories(ms: number) {
+    holdStoriesRef.current = performance.now() + ms
+  }
+
+  useEffect(() => {
+    const el = storiesRef.current
+    if (!el) return
+    return startAutoScroll(el, stories.length, -1, () => hoverStoriesRef.current || performance.now() < holdStoriesRef.current)
+  }, [])
 
   useEffect(() => {
     async function checkAuth() {
@@ -235,9 +301,53 @@ export default function LandingPage() {
     return () => document.removeEventListener("keydown", onKey)
   }, [modalSpec])
 
+  useEffect(() => {
+    const el = carouselRef.current
+    if (!el) return
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const sets = el.children.length / specialtyCards.length
+    if (sets < 2) return
+    let raf = 0
+    let last = performance.now()
+    let pos = el.scrollLeft
+    let visible = true
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+    })
+    observer.observe(el)
+    const SPEED = 38
+
+    const tick = (now: number) => {
+      const dt = Math.min(now - last, 64) / 1000
+      last = now
+      const first = el.children[0] as HTMLElement
+      const next = el.children[specialtyCards.length] as HTMLElement
+      const loop = next.offsetLeft - first.offsetLeft
+      if (loop > 0) {
+        const paused = hoverRef.current || now < holdUntilRef.current || !visible || document.hidden
+        if (paused) {
+          if (el.scrollLeft < 1) el.scrollLeft += loop
+          else if (el.scrollLeft >= loop * 2) el.scrollLeft -= loop
+          pos = el.scrollLeft
+        } else {
+          pos += SPEED * dt
+          while (pos >= loop * 2) pos -= loop
+          el.scrollLeft = pos
+        }
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(raf)
+      observer.disconnect()
+    }
+  }, [])
+
   function scrollCarousel(dir: -1 | 1) {
     const el = carouselRef.current
     if (!el) return
+    hold(1600)
     el.scrollBy({ left: dir * 320, behavior: "smooth" })
   }
 
@@ -309,7 +419,7 @@ export default function LandingPage() {
     <div>
       {/* 1. Full-Bleed Editorial Photo Hero */}
       <section className="max-w-6xl mx-auto px-3 sm:px-6 pt-3 pb-10 md:pb-16">
-        <div className="hero-enter relative overflow-hidden rounded-[1.75rem] sm:rounded-[2rem] shadow-2xl min-h-[460px] sm:min-h-[520px] md:min-h-[580px] flex items-end group">
+        <div className="hero-enter relative overflow-hidden rounded-[1.75rem] sm:rounded-[2rem] shadow-2xl min-h-[min(78svh,600px)] sm:min-h-[520px] md:min-h-[580px] flex items-end group">
           <Image
             src="/images/hero-care.jpg"
             alt={t("Smiling Ethiopian patient enjoying connected healthcare from home", "ከቤቷ ሆና በጤና አገልግሎት ደስተኛ የሆነች ታካሚ")}
@@ -324,16 +434,8 @@ export default function LandingPage() {
           />
 
           <div className="relative z-10 w-full p-5 sm:p-10 md:p-14 flex flex-col justify-between gap-8 sm:gap-12">
-            <div className="inline-flex self-start items-center gap-2 rounded-full bg-white/15 backdrop-blur-md border border-white/20 px-3.5 py-1.5 text-[11px] sm:text-xs font-semibold text-white">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#1FA99B] opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#1FA99B]" />
-              </span>
-              {t("Ethio Hospital · Addis Ababa Specialists Online", "ኢትዮ ሆስፒታል · የአዲስ አበባ ስፔሻሊስቶች")}
-            </div>
-
             <div className="max-w-xl space-y-3.5 sm:space-y-4">
-              <h1 className="font-serif text-[2rem] sm:text-5xl md:text-[3.5rem] font-bold leading-[1.08] tracking-tight text-white">
+              <h1 className={`font-serif text-[1.85rem] sm:text-5xl md:text-[3.5rem] font-bold tracking-tight text-white ${lang === "am" ? "leading-[1.3]" : "leading-[1.08]"}`}>
                 {t("Every day is a chance to feel better", "ሁልጊዜ የተሻለ ጤና የማግኘት ዕድል ነው")}
               </h1>
               <p className="text-sm sm:text-base text-white/85 leading-relaxed max-w-md">
@@ -429,13 +531,28 @@ export default function LandingPage() {
 
           <Reveal delay={100}>
             <div
-              ref={carouselRef}
-              className="flex gap-4 overflow-x-auto pb-4 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="edge-fade relative left-1/2 w-screen -translate-x-1/2"
+              onMouseEnter={() => {
+                hoverRef.current = true
+              }}
+              onMouseLeave={() => {
+                hoverRef.current = false
+              }}
+              onPointerDown={() => hold(4000)}
+              onTouchEnd={() => hold(2500)}
+              onFocusCapture={() => hold(6000)}
             >
-              {specialtyCards.map((card) => (
+            <div
+              ref={carouselRef}
+              className="carousel-pad flex gap-4 overflow-x-auto py-2 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {[...specialtyCards, ...specialtyCards, ...specialtyCards].map((card, i) => {
+                const clone = i >= specialtyCards.length
+                return (
                 <div
-                  key={card.id}
-                  className="card-interactive group snap-start shrink-0 w-[80vw] max-w-[290px] sm:w-[300px] sm:max-w-none rounded-3xl bg-surface text-ink p-5 flex flex-col justify-between shadow-lg"
+                  key={`${card.id}-${i}`}
+                  aria-hidden={clone || undefined}
+                  className="card-interactive group shrink-0 w-[80vw] max-w-[290px] sm:w-[300px] sm:max-w-none rounded-3xl bg-surface text-ink p-5 flex flex-col justify-between shadow-lg"
                 >
                   <div>
                     <span className="inline-block rounded-full bg-peach px-3 py-1 text-xs font-semibold text-accent-dark">
@@ -456,6 +573,7 @@ export default function LandingPage() {
                       <button
                         type="button"
                         onClick={() => setModalSpec(card)}
+                        tabIndex={clone ? -1 : undefined}
                         className="font-semibold text-accent-dark hover:underline cursor-pointer"
                       >
                         {t("More Details", "ተጨማሪ መረጃ")}
@@ -463,17 +581,19 @@ export default function LandingPage() {
                     </p>
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between gap-3 border-t border-border/70 pt-4">
-                    <span className="text-lg font-bold text-accent-dark">{card.fee} ETB</span>
+                  <div className="mt-5 border-t border-border/70 pt-4">
                     <Link
                       href={loggedIn ? "/book" : "/signup"}
-                      className="btn-animated rounded-full bg-[#1a2042] hover:bg-primary text-white px-5 py-2 text-xs sm:text-sm font-semibold"
+                      tabIndex={clone ? -1 : undefined}
+                      className="btn-animated flex w-full items-center justify-center rounded-full bg-[#1a2042] hover:bg-primary text-white px-5 py-2.5 text-sm font-semibold"
                     >
                       {t("Book", "ቀጠሮ ያዝ")}
                     </Link>
                   </div>
                 </div>
-              ))}
+                  )
+              })}
+            </div>
             </div>
           </Reveal>
         </div>
@@ -593,9 +713,25 @@ export default function LandingPage() {
           </div>
         </Reveal>
 
-        <div className="grid gap-4 sm:gap-5 md:grid-cols-3">
-          {stories.map((story, idx) => (
-            <Reveal key={story.nameEn} delay={idx * 90}>
+        <div
+          className="edge-fade relative left-1/2 w-screen -translate-x-1/2"
+          onMouseEnter={() => {
+            hoverStoriesRef.current = true
+          }}
+          onMouseLeave={() => {
+            hoverStoriesRef.current = false
+          }}
+          onPointerDown={() => holdStories(4000)}
+          onTouchEnd={() => holdStories(2500)}
+        >
+        <div
+          ref={storiesRef}
+          className="carousel-pad flex gap-4 overflow-x-auto py-2 pb-4 [scrollbar-width:none] sm:gap-5 [&::-webkit-scrollbar]:hidden"
+        >
+          {[...stories, ...stories, ...stories].map((story, idx) => {
+          const clone = idx >= stories.length
+          return (
+            <div key={`${story.nameEn}-${idx}`} aria-hidden={clone || undefined} className="w-[86%] max-w-[360px] shrink-0 sm:w-[340px]">
               <div className="card-interactive h-full rounded-3xl border border-accent/20 bg-peach/45 p-5 sm:p-6 flex flex-col justify-between gap-6">
                 <div className="space-y-4">
                   <div className="flex items-center gap-2">
@@ -626,8 +762,9 @@ export default function LandingPage() {
                   </span>
                 </div>
               </div>
-            </Reveal>
-          ))}
+            </div>
+          )})}
+          </div>
         </div>
 
         <Reveal delay={120}>
@@ -715,7 +852,7 @@ export default function LandingPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="spec-modal-title"
-            className="card w-full max-w-md p-6 space-y-4 shadow-2xl"
+            className="card max-h-[90dvh] w-full max-w-md space-y-4 overflow-y-auto p-5 shadow-2xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
@@ -762,7 +899,7 @@ export default function LandingPage() {
             <div className="flex items-center justify-between border-t border-border pt-4">
               <span className="inline-flex items-center gap-1.5 text-sm font-bold text-primary">
                 <Clock className="h-4 w-4 text-accent-dark" />
-                {modalSpec.fee} ETB · {t("Video Consultation", "የቪዲዮ ምክክር")}
+                {t("Video Consultation", "የቪዲዮ ምክክር")}
               </span>
               <Link
                 href={loggedIn ? "/book" : "/signup"}

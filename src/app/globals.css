@@ -248,3 +248,12 @@ html:lang(am) aside :is(nav a, button) { font-size: 0.95rem; }
   .hero-enter, .assistant-attn, .assistant-popup, .logo-loader, .logo-loader-ecg, .float-gentle { animation: none; }
   .btn-animated, .card-interactive, .reveal-item { transition: none; opacity: 1; transform: none; }
 }
+/* Specialty carousel: soft edges and aligned start */
+.edge-fade {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
+}
+.carousel-pad { padding-left: 1rem; }
+@media (min-width: 640px) {
+  .carousel-pad { padding-left: max(1.5rem, calc((100vw - 72rem) / 2 + 1.5rem)); }
+}
