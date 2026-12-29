@@ -14,6 +14,7 @@ import {
 interface CalendarItem {
   id: string
   scheduled_at: string
+  created_at?: string
   status: string
 }
 
@@ -21,6 +22,7 @@ interface Props {
   items: CalendarItem[]
   selectedDay: string
   onSelectDay: (isoDay: string) => void
+  dateMode?: "scheduled" | "created"
 }
 
 const WEEK = {
@@ -114,7 +116,12 @@ const DOT_COLOR: Record<string, string> = {
   cancelled: "bg-danger/70",
 }
 
-export default function AppointmentsCalendar({ items, selectedDay, onSelectDay }: Props) {
+export default function AppointmentsCalendar({
+  items,
+  selectedDay,
+  onSelectDay,
+  dateMode = "scheduled",
+}: Props) {
   const { lang, t } = useLang()
   const today = todayInAddis()
   const [anchor, setAnchor] = useState(selectedDay || today)
@@ -122,7 +129,8 @@ export default function AppointmentsCalendar({ items, selectedDay, onSelectDay }
   const byDay = useMemo(() => {
     const map = new Map<string, CalendarItem[]>()
     for (const item of items) {
-      const dt = new Date(item.scheduled_at)
+      const targetIso = dateMode === "created" && item.created_at ? item.created_at : item.scheduled_at
+      const dt = new Date(targetIso)
       if (Number.isNaN(dt.getTime())) continue
       const key = dateInAddis(dt)
       const list = map.get(key)
@@ -130,7 +138,7 @@ export default function AppointmentsCalendar({ items, selectedDay, onSelectDay }
       else map.set(key, [item])
     }
     return map
-  }, [items])
+  }, [items, dateMode])
 
   const month = buildMonth(anchor, lang)
 
@@ -145,18 +153,25 @@ export default function AppointmentsCalendar({ items, selectedDay, onSelectDay }
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
-        <div className="flex items-center gap-2">
-          <p className="font-semibold">{month.title}</p>
-          <button
-            type="button"
-            onClick={() => {
-              setAnchor(today)
-              onSelectDay(today)
-            }}
-            className="rounded-full bg-tile px-2.5 py-0.5 text-xs font-semibold text-primary hover:bg-border"
-          >
-            {t("Today", "ዛሬ")}
-          </button>
+        <div className="flex flex-col items-center">
+          <div className="flex items-center gap-2">
+            <p className="font-semibold">{month.title}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setAnchor(today)
+                onSelectDay(today)
+              }}
+              className="rounded-full bg-tile px-2.5 py-0.5 text-xs font-semibold text-primary hover:bg-border"
+            >
+              {t("Today", "ዛሬ")}
+            </button>
+          </div>
+          <span className="text-[10px] font-medium text-ink/50">
+            {dateMode === "created"
+              ? t("Showing by Booked Date", "በተያዘበት ቀን የቀረበ")
+              : t("Showing by Appointment Date", "በቀጠሮ ቀን የቀረበ")}
+          </span>
         </div>
         <button
           type="button"

@@ -1,7 +1,7 @@
 "use client"
-import { appointmentDayISO, formatWhen, isUpcoming, relativeDayBadge, sortUpcomingFirst } from "@/lib/appointments"
+import { appointmentDayISO, isUpcoming, sortUpcomingFirst } from "@/lib/appointments"
 import { formatDay, todayInAddis } from "@/lib/ethioDate"
-import { timeLabels } from "@/lib/slotTime"
+import { doctorLabel } from "@/lib/doctorName"
 import { useLang } from "@/lib/useLang"
 import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
@@ -24,13 +24,16 @@ import {
 } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/components/AuthProvider"
-import { StatusBadge } from "@/components/AppointmentUI"
+import { AppointmentTimestamps, BookedBadge, StatusBadge } from "@/components/AppointmentUI"
+import { Specialty } from "@/components/T"
 import AdminDashboardView from "@/components/admin/AdminDashboardView"
 
 interface Appt {
   id: string
   scheduled_at: string
+  created_at: string
   status: string
+  doctors: { profiles: { full_name: string } | null; specialties: { name: string } | null } | null
 }
 
 interface DoctorAppt {
@@ -40,7 +43,7 @@ interface DoctorAppt {
   status: string
   patient_id: string
   reason: string | null
-  profiles: { full_name: string } | null
+  profiles: { full_name: string; phone?: string | null } | null
 }
 
 interface DoctorRx {
@@ -58,8 +61,6 @@ const AM: Record<string, string> = {
   "Upcoming and past": "የሚመጡና ያለፉ",
   "My Records": "የሕክምና መዝገቤ",
   "History and prescriptions": "ታሪክና የመድኃኒት ማዘዣ",
-  "pending": "በመጠባበቅ ላይ",
-  "confirmed": "የተረጋገጠ",
 }
 
 const primaryButton =
@@ -86,7 +87,7 @@ function Hero({ eyebrow, text, children }: { eyebrow: string; text: string; chil
 }
 
 function PatientDashboard({ userId, firstName }: { userId: string; firstName: string }) {
-  const { t } = useLang()
+  const { lang, t } = useLang()
   const [next, setNext] = useState<Appt | null>(null)
   const [loaded, setLoaded] = useState(false)
 
@@ -94,7 +95,7 @@ function PatientDashboard({ userId, firstName }: { userId: string; firstName: st
     let active = true
     supabase
       .from("appointments")
-      .select("id, scheduled_at, status")
+      .select("id, scheduled_at, created_at, status, doctors ( profiles ( full_name ), specialties ( name ) )")
       .eq("patient_id", userId)
       .in("status", ["pending", "confirmed"])
       .gte("scheduled_at", new Date().toISOString())
@@ -102,7 +103,7 @@ function PatientDashboard({ userId, firstName }: { userId: string; firstName: st
       .limit(1)
       .then(({ data }) => {
         if (!active) return
-        setNext((data?.[0] as Appt | undefined) ?? null)
+        setNext((data?.[0] as unknown as Appt | undefined) ?? null)
         setLoaded(true)
       })
     return () => {
@@ -131,17 +132,23 @@ function PatientDashboard({ userId, firstName }: { userId: string; firstName: st
       </Hero>
 
       <section className="card p-4 sm:p-6 mb-5 md:mb-8">
-        <h2 className="text-lg font-bold mb-3">{t("Next appointment", "ቀጣይ ቀጠሮ")}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 className="text-lg font-bold">{t("Next appointment", "ቀጣይ ቀጠሮ")}</h2>
+          {next && <StatusBadge status={next.status} />}
+        </div>
         {!loaded && <p className="text-sm text-ink/50">{t("Checking your schedule...", "መርሐ ግብርዎ እየታየ ነው...")}</p>}
         {loaded && next && (
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <p className="font-semibold">{formatWhen(next.scheduled_at, t("en-US", "am-ET"))}</p>
-              <span className="inline-block mt-2 text-xs font-medium px-3 py-1 rounded-full bg-tile text-ink/70">
-                {t(next.status, AM[next.status])}
-              </span>
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-semibold">{doctorLabel(next.doctors?.profiles?.full_name, lang)}</p>
+                <p className="text-xs font-medium text-primary">
+                  <Specialty name={next.doctors?.specialties?.name} />
+                </p>
+              </div>
+              <Link href="/my-appointments" className={outlineButton}>{t("View Appointments", "ቀጠሮዎችን ይመልከቱ")}</Link>
             </div>
-            <Link href="/my-appointments" className={outlineButton}>{t("View Appointments", "ቀጠሮዎችን ይመልከቱ")}</Link>
+            <AppointmentTimestamps scheduledAt={next.scheduled_at} createdAt={next.created_at} />
           </div>
         )}
         {loaded && !next && (
@@ -175,13 +182,14 @@ function DoctorDashboard({ userId, firstName }: { userId: string; firstName: str
   const [prescriptions, setPrescriptions] = useState<DoctorRx[]>([])
   const [specialty, setSpecialty] = useState("")
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [pendingQuickFilter, setPendingQuickFilter] = useState<"all" | "booked_today" | "visits_today">("all")
 
   useEffect(() => {
     let active = true
     Promise.all([
       supabase
         .from("appointments")
-        .select("id, scheduled_at, created_at, status, patient_id, reason, profiles ( full_name )")
+        .select("id, scheduled_at, created_at, status, patient_id, reason, profiles ( full_name, phone )")
         .eq("doctor_id", userId)
         .order("scheduled_at", { ascending: true }),
       supabase
@@ -215,6 +223,11 @@ function DoctorDashboard({ userId, firstName }: { userId: string; firstName: str
   const today = todayInAddis()
   const rows = appointments ?? []
   const pendingRequests = sortUpcomingFirst(rows.filter((r) => r.status === "pending" && isUpcoming(r.scheduled_at)))
+  const filteredPending = pendingRequests.filter((r) => {
+    if (pendingQuickFilter === "booked_today") return appointmentDayISO(r.created_at) === today
+    if (pendingQuickFilter === "visits_today") return appointmentDayISO(r.scheduled_at) === today
+    return true
+  })
   const confirmedUpcoming = sortUpcomingFirst(rows.filter((r) => r.status === "confirmed" && isUpcoming(r.scheduled_at)))
   const todayCount = rows.filter(
     (r) => appointmentDayISO(r.scheduled_at) === today && (r.status === "pending" || r.status === "confirmed")
@@ -294,37 +307,32 @@ function DoctorDashboard({ userId, firstName }: { userId: string; firstName: str
         {!appointments ? (
           <p className="text-sm text-ink/50">{t("Loading schedule...", "በመጫን ላይ...")}</p>
         ) : nextCall ? (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-tile p-4">
-            <div className="space-y-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="font-semibold">{nextCall.profiles?.full_name || t("Patient", "ታካሚ")}</p>
-                {relativeDayBadge(nextCall.scheduled_at, lang) && (
-                  <span className="rounded-full bg-surface px-2.5 py-0.5 text-[11px] font-bold text-primary">
-                    {relativeDayBadge(nextCall.scheduled_at, lang)?.label}
-                  </span>
-                )}
+          <div className="rounded-2xl border border-border bg-surface p-4 space-y-3.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-0.5 min-w-0">
+                <p className="font-bold text-base truncate">
+                  {nextCall.profiles?.full_name || `${t("Patient", "ታካሚ")} #${nextCall.patient_id.slice(0, 6)}`}
+                </p>
+                {nextCall.reason && <p className="text-xs text-ink/65">{nextCall.reason}</p>}
               </div>
-              <p className="text-sm text-ink/75">
-                {formatDay(nextCall.scheduled_at, lang)} · {timeLabels(nextCall.scheduled_at, lang).primary}
-              </p>
-              {nextCall.reason && <p className="text-xs text-ink/65">{nextCall.reason}</p>}
+              <div className="flex flex-wrap gap-2 shrink-0">
+                <Link
+                  href={`/call/${nextCall.id}`}
+                  className="btn-animated inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold hover:bg-primary-dark"
+                >
+                  <Video className="h-4 w-4" />
+                  {t("Join Call", "ጥሪ ጀምር")}
+                </Link>
+                <Link
+                  href={`/prescribe/${nextCall.id}?patientId=${nextCall.patient_id}`}
+                  className="btn-animated inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-sm font-semibold hover:bg-accent-dark"
+                >
+                  <FilePlus2 className="h-4 w-4" />
+                  {t("Prescribe", "መድኃኒት እዘዝ")}
+                </Link>
+              </div>
             </div>
-            <div className="flex flex-wrap gap-2 shrink-0">
-              <Link
-                href={`/call/${nextCall.id}`}
-                className="btn-animated inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold hover:bg-primary-dark"
-              >
-                <Video className="h-4 w-4" />
-                {t("Join Call", "ጥሪ ጀምር")}
-              </Link>
-              <Link
-                href={`/prescribe/${nextCall.id}?patientId=${nextCall.patient_id}`}
-                className="btn-animated inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-sm font-semibold hover:bg-accent-dark"
-              >
-                <FilePlus2 className="h-4 w-4" />
-                {t("Prescribe", "መድኃኒት እዘዝ")}
-              </Link>
-            </div>
+            <AppointmentTimestamps scheduledAt={nextCall.scheduled_at} createdAt={nextCall.created_at} />
           </div>
         ) : (
           <p className="text-sm text-ink/60">
@@ -335,29 +343,57 @@ function DoctorDashboard({ userId, firstName }: { userId: string; firstName: str
 
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="card p-5 sm:p-6 space-y-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-bold">{t("Requests Waiting Confirmation", "ማረጋገጫ የሚጠብቁ ጥያቄዎች")}</h2>
             <Link href="/dashboard" className="text-xs font-semibold text-primary hover:underline">
               {t("View all", "ሁሉንም ይመልከቱ")}
             </Link>
           </div>
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                ["all", t("All Pending", "ሁሉም")],
+                ["booked_today", t("Booked Today", "ዛሬ የተያዙ")],
+                ["visits_today", t("Visits Today", "የዛሬ ቀጠሮ")],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setPendingQuickFilter(id)}
+                aria-pressed={pendingQuickFilter === id}
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                  pendingQuickFilter === id ? "bg-primary" : "bg-tile text-ink/70 hover:bg-border"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           {!appointments ? (
             <p className="text-sm text-ink/50">{t("Loading...", "በመጫን ላይ...")}</p>
-          ) : pendingRequests.length === 0 ? (
-            <p className="text-sm text-ink/60">{t("You have no pending requests.", "በመጠባበቅ ላይ ያለ ጥያቄ የለም።")}</p>
+          ) : filteredPending.length === 0 ? (
+            <p className="text-sm text-ink/60">
+              {pendingQuickFilter === "all"
+                ? t("You have no pending requests.", "በመጠባበቅ ላይ ያለ ጥያቄ የለም።")
+                : t("No pending requests match this filter.", "ከዚህ ማጣሪያ ጋር የሚዛመድ ጥያቄ የለም።")}
+            </p>
           ) : (
             <div className="space-y-3">
-              {pendingRequests.slice(0, 4).map((appt) => (
-                <div key={appt.id} className="rounded-2xl border border-border p-3.5 space-y-2">
+              {filteredPending.slice(0, 4).map((appt) => (
+                <div key={appt.id} className="rounded-2xl border border-border p-3.5 space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="font-semibold text-sm truncate">{appt.profiles?.full_name || t("Patient", "ታካሚ")}</p>
-                      <p className="text-xs text-primary font-medium">
-                        {formatDay(appt.scheduled_at, lang)} · {timeLabels(appt.scheduled_at, lang).primary}
+                      <p className="font-bold text-sm truncate">
+                        {appt.profiles?.full_name || `${t("Patient", "ታካሚ")} #${appt.patient_id.slice(0, 6)}`}
                       </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <BookedBadge createdAt={appt.created_at} />
+                      </div>
                     </div>
                     <StatusBadge status={appt.status} />
                   </div>
+                  <AppointmentTimestamps scheduledAt={appt.scheduled_at} createdAt={appt.created_at} />
                   {appt.reason && <p className="text-xs text-ink/70 line-clamp-2">{appt.reason}</p>}
                   <div className="flex gap-2 pt-1">
                     <button
@@ -408,7 +444,7 @@ function DoctorDashboard({ userId, firstName }: { userId: string; firstName: str
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold truncate">{rx.medication}</p>
                     <p className="text-xs text-ink/70 truncate">
-                      {rx.dosage} · {patientNameById.get(rx.patient_id) || t("Patient", "ታካሚ")}
+                      {rx.dosage} · {patientNameById.get(rx.patient_id) || `${t("Patient", "ታካሚ")} #${rx.patient_id.slice(0, 6)}`}
                     </p>
                     <p className="text-[11px] text-ink/50 mt-0.5">{formatDay(rx.created_at, lang)}</p>
                   </div>

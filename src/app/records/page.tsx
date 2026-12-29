@@ -2,14 +2,15 @@
 import { useLang } from "@/lib/useLang"
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
-import { formatWhen } from "@/lib/appointments"
 import { Specialty } from "@/components/T"
-import { StatusBadge } from "@/components/AppointmentUI"
+import { AppointmentTimestamps, StatusBadge } from "@/components/AppointmentUI"
 import LoadingSpinner from "@/components/LoadingSpinner"
+import { doctorLabel } from "@/lib/doctorName"
 
 interface Appointment {
   id: string
   scheduled_at: string
+  created_at: string
   status: string
   doctors: { profiles: { full_name: string } | null; specialties: { name: string } | null } | null
 }
@@ -23,7 +24,7 @@ interface Prescription {
 }
 
 export default function PatientRecordsPage() {
-  const { t } = useLang()
+  const { lang, t } = useLang()
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([])
   const [loading, setLoading] = useState(true)
@@ -39,7 +40,7 @@ export default function PatientRecordsPage() {
       }
       const { data: apptData, error: apptError } = await supabase
         .from("appointments")
-        .select(`id, scheduled_at, status, doctors ( profiles ( full_name ), specialties ( name ) )`)
+        .select(`id, scheduled_at, created_at, status, doctors ( profiles ( full_name ), specialties ( name ) )`)
         .eq("patient_id", user.id)
         .order("scheduled_at", { ascending: false })
       const { data: presData, error: presError } = await supabase
@@ -67,12 +68,15 @@ export default function PatientRecordsPage() {
         <h1 className="text-2xl md:text-3xl font-bold mb-5 md:mb-8">{t("Your Appointment History", "የቀጠሮ ታሪክዎ")}</h1>
         <div className="space-y-3">
           {appointments.map((appt) => (
-            <div key={appt.id} className="card border-l-4 border-l-primary p-5">
-              <p className="font-semibold">{appt.doctors?.profiles?.full_name}</p>
-              <p className="text-sm text-primary"><Specialty name={appt.doctors?.specialties?.name} /></p>
-              <p className="text-sm text-ink/60">
-                {formatWhen(appt.scheduled_at, t("en-US", "am-ET"))} &middot; <StatusBadge status={appt.status} />
-              </p>
+            <div key={appt.id} className="card border-l-4 border-l-primary p-5 space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p className="font-semibold">{doctorLabel(appt.doctors?.profiles?.full_name, lang)}</p>
+                  <p className="text-sm text-primary"><Specialty name={appt.doctors?.specialties?.name} /></p>
+                </div>
+                <StatusBadge status={appt.status} />
+              </div>
+              <AppointmentTimestamps scheduledAt={appt.scheduled_at} createdAt={appt.created_at} />
             </div>
           ))}
           {appointments.length === 0 && <p className="text-ink/60">{t("No appointments yet.", "እስካሁን ቀጠሮ የለም")}</p>}

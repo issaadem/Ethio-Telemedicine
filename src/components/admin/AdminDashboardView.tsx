@@ -18,16 +18,17 @@ import {
 import { supabase } from "@/lib/supabase"
 import { useLang } from "@/lib/useLang"
 import LoadingSpinner from "@/components/LoadingSpinner"
-import { StatusBadge } from "@/components/AppointmentUI"
+import { AppointmentTimestamps, StatusBadge } from "@/components/AppointmentUI"
 import { Specialty } from "@/components/T"
 import { appointmentDayISO } from "@/lib/appointments"
 import { fetchAdminHospitalData, type AdminHospitalData } from "@/lib/adminData"
 import { doctorLabel } from "@/lib/doctorName"
-import { addDaysISO, formatDay, formatSlot, todayInAddis } from "@/lib/ethioDate"
+import { addDaysISO, formatDay, todayInAddis } from "@/lib/ethioDate"
 import { specialtyLabel } from "@/lib/specialties"
 
 type Timeframe = "7d" | "14d" | "30d" | "all"
 type DirectoryTab = "doctors" | "patients"
+type RecentFilter = "all" | "booked_today" | "visits_today" | "pending" | "confirmed"
 
 export default function AdminDashboardView({ firstName }: { firstName?: string }) {
   const { lang, t } = useLang()
@@ -37,6 +38,7 @@ export default function AdminDashboardView({ firstName }: { firstName?: string }
   const [error, setError] = useState("")
   const [timeframe, setTimeframe] = useState<Timeframe>("30d")
   const [specialtyFilter, setSpecialtyFilter] = useState("all")
+  const [recentFilter, setRecentFilter] = useState<RecentFilter>("all")
   const [directoryTab, setDirectoryTab] = useState<DirectoryTab>("doctors")
   const [search, setSearch] = useState("")
 
@@ -172,7 +174,7 @@ export default function AdminDashboardView({ firstName }: { firstName?: string }
       pendingRevenue,
       trend,
       bySpecialty,
-      recentBookings: apptsInSpec.slice(0, 6),
+      apptsInSpec,
     }
   }, [data, timeframe, specialtyFilter, today])
 
@@ -602,35 +604,79 @@ export default function AdminDashboardView({ firstName }: { firstName?: string }
             <h2 className="text-base font-bold">{t("Recent Booked Appointments (Live)", "የቅርብ ጊዜ ቀጠሮዎች (ቀጥታ)")}</h2>
           </div>
           <Link href="/admin/live-feed" className="text-xs font-semibold text-primary hover:underline shrink-0">
-            {t("Open Live Feed", "ቀጥታ ዝርዝር ክፈት")}
+            {t("Open Live Feed & Filters", "ቀጥታ ዝርዝር ክፈት")}
           </Link>
         </div>
 
-        {computed.recentBookings.length === 0 ? (
-          <p className="text-sm text-ink/60 py-4 text-center">{t("No appointments yet.", "እስካሁን ቀጠሮ የለም።")}</p>
-        ) : (
-          <div className="grid gap-2.5 md:grid-cols-2">
-            {computed.recentBookings.map((appt) => (
-              <div key={appt.id} className="min-w-0 rounded-2xl bg-tile p-3.5 space-y-1.5">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-sm font-semibold min-w-0 break-words">
-                    {appt.patientName} <span className="font-normal text-ink/55">{t("with", "ከ")}</span>{" "}
-                    {doctorLabel(appt.doctorName, lang)}
-                  </p>
-                  <div className="shrink-0">
-                    <StatusBadge status={appt.status} />
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              ["all", t("All Recent", "ሁሉም")],
+              ["booked_today", t("Booked Today", "ዛሬ የተያዙ")],
+              ["visits_today", t("Visits Today", "የዛሬ ቀጠሮ")],
+              ["pending", t("Pending", "በመጠባበቅ ላይ")],
+              ["confirmed", t("Confirmed", "የተረጋገጡ")],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setRecentFilter(id)}
+              aria-pressed={recentFilter === id}
+              className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                recentFilter === id ? "bg-primary" : "bg-tile text-ink/70 hover:bg-border"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {(() => {
+          const filteredRecent = computed.apptsInSpec
+            .filter((a) => {
+              if (recentFilter === "booked_today") return appointmentDayISO(a.created_at) === today
+              if (recentFilter === "visits_today") return appointmentDayISO(a.scheduled_at) === today
+              if (recentFilter === "pending") return a.status === "pending"
+              if (recentFilter === "confirmed") return a.status === "confirmed"
+              return true
+            })
+            .slice(0, 6)
+
+          if (filteredRecent.length === 0) {
+            return (
+              <p className="text-sm text-ink/60 py-4 text-center">
+                {recentFilter === "all"
+                  ? t("No appointments yet.", "እስካሁን ቀጠሮ የለም።")
+                  : t("No appointments match this filter.", "ከዚህ ማጣሪያ ጋር የሚዛመድ ቀጠሮ የለም።")}
+              </p>
+            )
+          }
+
+          return (
+            <div className="grid gap-3 md:grid-cols-2">
+              {filteredRecent.map((appt) => (
+                <div key={appt.id} className="min-w-0 rounded-2xl border border-border/70 bg-surface p-3.5 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold min-w-0 break-words">
+                        {appt.patientName} <span className="font-normal text-ink/55">{t("with", "ከ")}</span>{" "}
+                        {doctorLabel(appt.doctorName, lang)}
+                      </p>
+                      <p className="text-xs font-medium text-primary">
+                        <Specialty name={appt.specialty} />
+                      </p>
+                    </div>
+                    <div className="shrink-0">
+                      <StatusBadge status={appt.status} />
+                    </div>
                   </div>
+                  <AppointmentTimestamps scheduledAt={appt.scheduled_at} createdAt={appt.created_at} />
                 </div>
-                <p className="text-xs text-primary break-words">
-                  <Specialty name={appt.specialty} /> · {formatSlot(appt.scheduled_at, lang)}
-                </p>
-                <p className="text-[11px] text-ink/50 break-words">
-                  {t("Booked:", "የተያዘበት፦")} {formatSlot(appt.created_at, lang)}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
+              ))}
+            </div>
+          )
+        })()}
       </section>
 
       <section className="space-y-4">

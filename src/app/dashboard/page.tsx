@@ -2,14 +2,15 @@
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import {
+  AlertTriangle,
   CalendarDays,
   Check,
   CheckCircle2,
   Clock,
+  Copy,
   FilePlus2,
-  List,
   Loader2,
-  Search,
+  Phone,
   User,
   X,
 } from "lucide-react"
@@ -17,11 +18,20 @@ import { supabase } from "@/lib/supabase"
 import { useRequireRole } from "@/lib/useRequireRole"
 import { useLang } from "@/lib/useLang"
 import LoadingSpinner from "@/components/LoadingSpinner"
-import { FilterTabs, JoinCallLink, StatusBadge, type StatusFilter } from "@/components/AppointmentUI"
+import { AppointmentTimestamps, JoinCallLink, StatusBadge, type StatusFilter } from "@/components/AppointmentUI"
+import AppointmentFilters from "@/components/AppointmentFilters"
 import AppointmentsCalendar from "@/components/AppointmentsCalendar"
-import { appointmentDayISO, isUpcoming, relativeDayBadge, sortUpcomingFirst } from "@/lib/appointments"
-import { formatDay, formatSlot, todayInAddis } from "@/lib/ethioDate"
-import { timeLabels } from "@/lib/slotTime"
+import {
+  appointmentDayISO,
+  isUpcoming,
+  rangeForPreset,
+  sortAppointments,
+  type AppointmentDateField,
+  type AppointmentDatePreset,
+  type AppointmentSortMode,
+} from "@/lib/appointments"
+import { DOCTOR_PATIENT_PROFILE_RLS_SQL } from "@/lib/doctorProfileRlsSql"
+import { todayInAddis } from "@/lib/ethioDate"
 
 interface Appointment {
   id: string
@@ -29,7 +39,7 @@ interface Appointment {
   created_at: string
   status: string
   patient_id: string
-  profiles: { full_name: string } | null
+  profiles: { full_name: string; phone?: string | null } | null
   reason: string | null
 }
 
@@ -42,15 +52,22 @@ const BORDER_BY_STATUS: Record<string, string> = {
 
 export default function DoctorAppointmentsPage() {
   const allowed = useRequireRole(["doctor"])
-  const { lang, t } = useLang()
+  const { t } = useLang()
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [prescribedIds, setPrescribedIds] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [actionError, setActionError] = useState("")
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [copiedSql, setCopiedSql] = useState(false)
+
   const [filter, setFilter] = useState<StatusFilter>("all")
   const [search, setSearch] = useState("")
+  const [dateField, setDateField] = useState<AppointmentDateField>("scheduled_at")
+  const [preset, setPreset] = useState<AppointmentDatePreset>("all")
+  const [fromDate, setFromDate] = useState("")
+  const [toDate, setToDate] = useState("")
+  const [sortMode, setSortMode] = useState<AppointmentSortMode>("upcoming_first")
   const [view, setView] = useState<"list" | "calendar">("list")
   const [selectedDay, setSelectedDay] = useState("")
 
@@ -68,7 +85,7 @@ export default function DoctorAppointmentsPage() {
       const [apptRes, rxRes] = await Promise.all([
         supabase
           .from("appointments")
-          .select(`id, scheduled_at, created_at, status, patient_id, reason, profiles ( full_name )`)
+          .select(`id, scheduled_at, created_at, status, patient_id, reason, profiles ( full_name, phone )`)
           .eq("doctor_id", user.id)
           .order("scheduled_at", { ascending: true }),
         supabase.from("prescriptions").select("appointment_id").eq("doctor_id", user.id),
@@ -104,38 +121,93 @@ export default function DoctorAppointmentsPage() {
     setAppointments((list) => list.map((a) => (a.id === appointmentId ? { ...a, status } : a)))
   }
 
+  async function copySql() {
+    try {
+      await navigator.clipboard.writeText(DOCTOR_PATIENT_PROFILE_RLS_SQL)
+      setCopiedSql(true)
+      window.setTimeout(() => setCopiedSql(false), 2500)
+    } catch {
+      return
+    }
+  }
+
   const today = todayInAddis()
 
   const counts = useMemo(() => {
     let pending = 0
     let todayCount = 0
     let confirmedUpcoming = 0
-    let completed = 0
+    let bookedToday = 0
     for (const a of appointments) {
       const day = appointmentDayISO(a.scheduled_at)
       if (a.status === "pending" && isUpcoming(a.scheduled_at)) pending++
       if (day === today && (a.status === "pending" || a.status === "confirmed")) todayCount++
       if (a.status === "confirmed" && isUpcoming(a.scheduled_at)) confirmedUpcoming++
-      if (a.status === "completed") completed++
+      if (appointmentDayISO(a.created_at) === today) bookedToday++
     }
-    return { pending, todayCount, confirmedUpcoming, completed }
+    return { pending, todayCount, confirmedUpcoming, bookedToday }
   }, [appointments, today])
+
+  const filteredBase = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return appointments.filter((a) => {
+      const targetIso = dateField === "created_at" ? a.created_at : a.scheduled_at
+      const day = appointmentDayISO(targetIso)
+      if (fromDate && day < fromDate) return false
+      if (toDate && day > toDate) return false
+      if (q) {
+        const name = (a.profiles?.full_name ?? "").toLowerCase()
+        const phone = (a.profiles?.phone ?? "").toLowerCase()
+        const reason = (a.reason ?? "").toLowerCase()
+        if (!name.includes(q) && !phone.includes(q) && !reason.includes(q)) return false
+      }
+      return true
+    })
+  }, [appointments, search, dateField, fromDate, toDate])
+
+  const byStatus = useMemo(
+    () => (filter === "all" ? filteredBase : filteredBase.filter((a) => a.status === filter)),
+    [filteredBase, filter]
+  )
+
+  const visible = useMemo(() => {
+    const dayFiltered = selectedDay
+      ? byStatus.filter(
+          (a) => appointmentDayISO(dateField === "created_at" ? a.created_at : a.scheduled_at) === selectedDay
+        )
+      : byStatus
+    return sortAppointments(dayFiltered, sortMode)
+  }, [byStatus, selectedDay, dateField, sortMode])
 
   if (!allowed) return <LoadingSpinner label={t("Checking access...", "ፈቃድ እየተረጋገጠ ነው...")} />
   if (loading) return <LoadingSpinner label={t("Loading your appointments...", "ቀጠሮዎች እየተጫኑ ነው...")} />
   if (error) return <p className="max-w-5xl mx-auto px-4 py-8 text-danger">{error}</p>
 
-  const q = search.trim().toLowerCase()
-  const filteredBase = appointments.filter((a) => {
-    if (!q) return true
-    const name = (a.profiles?.full_name ?? "").toLowerCase()
-    const reason = (a.reason ?? "").toLowerCase()
-    return name.includes(q) || reason.includes(q)
-  })
-  const byStatus = filter === "all" ? filteredBase : filteredBase.filter((a) => a.status === filter)
-  const visible = sortUpcomingFirst(
-    selectedDay ? byStatus.filter((a) => appointmentDayISO(a.scheduled_at) === selectedDay) : byStatus
-  )
+  function handlePreset(next: AppointmentDatePreset) {
+    setPreset(next)
+    setSelectedDay("")
+    const range = rangeForPreset(next, dateField)
+    setDateField(range.dateField)
+    setFromDate(range.fromDate)
+    setToDate(range.toDate)
+    if (next === "booked_today") setSortMode("newest_booked")
+  }
+
+  function clearFilters() {
+    setSearch("")
+    setFilter("all")
+    setDateField("scheduled_at")
+    setPreset("all")
+    setFromDate("")
+    setToDate("")
+    setSortMode("upcoming_first")
+    setSelectedDay("")
+  }
+
+  const hasActiveFilters =
+    search !== "" || filter !== "all" || fromDate !== "" || toDate !== "" || selectedDay !== ""
+
+  const missingPatientNames = appointments.length > 0 && appointments.some((a) => !a.profiles?.full_name)
 
   const pendingList = visible.filter((a) => a.status === "pending" && isUpcoming(a.scheduled_at))
   const confirmedList = visible.filter((a) => a.status === "confirmed" && isUpcoming(a.scheduled_at))
@@ -147,58 +219,49 @@ export default function DoctorAppointmentsPage() {
   )
 
   function renderCard(appt: Appointment) {
-    const time = timeLabels(appt.scheduled_at, lang)
-    const rel = relativeDayBadge(appt.scheduled_at, lang)
     const isBusy = busyId === appt.id
     const hasRx = prescribedIds.has(appt.id)
+    const patientName = appt.profiles?.full_name?.trim() || `${t("Patient", "ታካሚ")} #${appt.patient_id.slice(0, 6)}`
+    const patientPhone = appt.profiles?.phone
 
     return (
       <article
         key={appt.id}
-        className={`card border-l-4 ${BORDER_BY_STATUS[appt.status] ?? "border-l-primary"} p-4 sm:p-5 space-y-3`}
+        className={`card border-l-4 ${BORDER_BY_STATUS[appt.status] ?? "border-l-primary"} p-4 sm:p-5 space-y-3.5`}
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-bold text-ink">{formatDay(appt.scheduled_at, lang)}</span>
-              {rel && (
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                    rel.tone === "today"
-                      ? "bg-accent/20 text-accent-dark"
-                      : rel.tone === "tomorrow"
-                        ? "bg-primary/15 text-primary"
-                        : "bg-tile text-ink/60"
-                  }`}
-                >
-                  {rel.label}
-                </span>
-              )}
-              {hasRx && (
-                <span className="rounded-full bg-success-soft px-2.5 py-0.5 text-[11px] font-semibold text-success">
-                  {t("Prescribed", "መድኃኒት ታዟል")}
-                </span>
-              )}
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-tile">
+              <User className="h-5 w-5 text-primary" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-bold text-base text-ink truncate">{patientName}</p>
+                {hasRx && (
+                  <span className="rounded-full bg-success-soft px-2.5 py-0.5 text-[11px] font-semibold text-success">
+                    {t("Prescribed", "መድኃኒት ታዟል")}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-ink/55 flex flex-wrap items-center gap-2">
+                <span>{t("Patient", "ታካሚ")}</span>
+                {patientPhone && (
+                  <span className="inline-flex items-center gap-1 text-ink/65">
+                    <Phone className="h-3 w-3" />
+                    {patientPhone}
+                  </span>
+                )}
+              </p>
             </div>
-            <p className="mt-0.5 text-sm font-semibold text-primary">
-              {time.primary}
-              {time.secondary && <span className="font-normal text-ink/55"> ({time.secondary})</span>}
-            </p>
           </div>
           <StatusBadge status={appt.status} />
         </div>
 
-        <div className="flex items-center gap-3 border-t border-border/60 pt-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-tile">
-            <User className="h-5 w-5 text-primary" />
-          </span>
-          <div className="min-w-0">
-            <p className="font-semibold truncate">{appt.profiles?.full_name || t("Patient", "ታካሚ")}</p>
-            <p className="text-[11px] text-ink/50">
-              {t("Requested on:", "የተጠየቀበት ቀን፦")} {formatSlot(appt.created_at, lang)}
-            </p>
-          </div>
-        </div>
+        <AppointmentTimestamps
+          scheduledAt={appt.scheduled_at}
+          createdAt={appt.created_at}
+          bookedTitle={{ en: "Booked On", am: "የተያዘበት ጊዜ" }}
+        />
 
         {appt.reason && (
           <p className="rounded-xl bg-tile px-3 py-2 text-sm text-ink/80">
@@ -206,7 +269,7 @@ export default function DoctorAppointmentsPage() {
           </p>
         )}
 
-        <div className="flex flex-wrap items-center gap-2 pt-1">
+        <div className="flex flex-wrap items-center gap-2 pt-0.5">
           {appt.status === "pending" && (
             <>
               <button
@@ -272,7 +335,7 @@ export default function DoctorAppointmentsPage() {
     )
   }
 
-  const showSections = filter === "all" && !selectedDay
+  const showSections = !hasActiveFilters && sortMode === "upcoming_first"
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 md:py-10 space-y-6">
@@ -280,11 +343,41 @@ export default function DoctorAppointmentsPage() {
         <h1 className="text-2xl md:text-3xl font-bold">{t("Doctor Appointments", "የሐኪም ቀጠሮዎች")}</h1>
         <p className="text-sm text-ink/60 mt-1">
           {t(
-            "Review patient requests, join video consultations, and write prescriptions.",
-            "የታካሚ ጥያቄዎችን ያረጋግጡ፣ የቪዲዮ ምክክር ይቀላቀሉ እና መድኃኒት ይዘዙ።"
+            "See patient names, when each booking was placed, filter by visit or booked date, and manage calls.",
+            "የታካሚዎችን ስም፣ እያንዳንዱ ቀጠሮ መቼ እንደተያዘ ይመልከቱ፣ በቀን ያጣሩ እና የቪዲዮ ጥሪዎችን ያስተዳድሩ።"
           )}
         </p>
       </div>
+
+      {missingPatientNames && (
+        <div className="card border-l-4 border-l-accent p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-peach/35">
+          <div className="flex items-start gap-2.5 text-xs sm:text-sm text-ink/85">
+            <AlertTriangle className="h-4 w-4 text-accent-dark shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold">
+                {t(
+                  "Patient names require Supabase RLS migration 015_doctor_view_patient_profiles.sql",
+                  "የታካሚዎችን ስም ለማሳየት Supabase SQL (015_doctor_view_patient_profiles.sql) መካሄድ አለበት"
+                )}
+              </p>
+              <p className="text-xs text-ink/65 mt-0.5">
+                {t(
+                  "Run this SQL once in your Supabase SQL Editor so doctors can view names of patients who booked with them.",
+                  "ሐኪሞች የታካሚዎቻቸውን ስም እንዲያዩ ይህን SQL በSupabase SQL Editor ውስጥ አንድ ጊዜ ያስኪዱ።"
+                )}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void copySql()}
+            className="btn-animated inline-flex items-center justify-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-semibold shrink-0"
+          >
+            {copiedSql ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            {copiedSql ? t("Copied SQL", "SQL ተቀድቷል") : t("Copy RLS SQL", "RLS SQL ቅዳ")}
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="card p-3 sm:p-4 flex items-center gap-3">
@@ -302,7 +395,7 @@ export default function DoctorAppointmentsPage() {
           </span>
           <div>
             <p className="text-xl sm:text-2xl font-bold font-serif">{counts.todayCount}</p>
-            <p className="text-xs text-ink/60">{t("Today's schedule", "የዛሬ ቀጠሮዎች")}</p>
+            <p className="text-xs text-ink/60">{t("Today's visits", "የዛሬ ቀጠሮዎች")}</p>
           </div>
         </div>
         <div className="card p-3 sm:p-4 flex items-center gap-3">
@@ -311,18 +404,22 @@ export default function DoctorAppointmentsPage() {
           </span>
           <div>
             <p className="text-xl sm:text-2xl font-bold font-serif">{counts.confirmedUpcoming}</p>
-            <p className="text-xs text-ink/60">{t("Upcoming confirmed", "የተረጋገጡ")}</p>
+            <p className="text-xs text-ink/60">{t("Confirmed upcoming", "የተረጋገጡ")}</p>
           </div>
         </div>
-        <div className="card p-3 sm:p-4 flex items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-tile text-ink/70">
-            <Check className="h-5 w-5" />
+        <button
+          type="button"
+          onClick={() => handlePreset("booked_today")}
+          className="card p-3 sm:p-4 flex items-center gap-3 text-left hover:border-primary transition-colors"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent-dark">
+            <User className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-xl sm:text-2xl font-bold font-serif">{counts.completed}</p>
-            <p className="text-xs text-ink/60">{t("Completed", "የተጠናቀቁ")}</p>
+            <p className="text-xl sm:text-2xl font-bold font-serif">{counts.bookedToday}</p>
+            <p className="text-xs text-ink/60">{t("Booked today", "ዛሬ የተያዙ")}</p>
           </div>
-        </div>
+        </button>
       </div>
 
       {actionError && (
@@ -331,52 +428,54 @@ export default function DoctorAppointmentsPage() {
         </p>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/40" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t("Search patient or reason...", "ታካሚ ወይም ምክንያት ይፈልጉ...")}
-            className="w-full rounded-full border border-border bg-surface py-2 pl-10 pr-4 text-sm text-ink focus:border-primary focus:outline-none"
-          />
-        </div>
-        <div className="inline-flex self-start rounded-full bg-tile p-1">
-          <button
-            type="button"
-            onClick={() => {
-              setView("list")
-              setSelectedDay("")
-            }}
-            aria-pressed={view === "list"}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
-              view === "list" ? "bg-primary" : "text-ink/70 hover:text-ink"
-            }`}
-          >
-            <List className="h-4 w-4" />
-            {t("List", "ዝርዝር")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setView("calendar")}
-            aria-pressed={view === "calendar"}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
-              view === "calendar" ? "bg-primary" : "text-ink/70 hover:text-ink"
-            }`}
-          >
-            <CalendarDays className="h-4 w-4" />
-            {t("Calendar", "ካሌንደር")}
-          </button>
-        </div>
-      </div>
-
-      <FilterTabs items={filteredBase} value={filter} onChange={setFilter} />
+      <AppointmentFilters
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder={t("Search patient name, phone, or reason...", "የታካሚ ስም፣ ስልክ ወይም ምክንያት...")}
+        dateField={dateField}
+        onDateFieldChange={(next) => {
+          setDateField(next)
+          setSelectedDay("")
+        }}
+        preset={preset}
+        onSelectPreset={handlePreset}
+        fromDate={fromDate}
+        toDate={toDate}
+        onFromDateChange={(val) => {
+          setPreset("custom")
+          setFromDate(val)
+          setSelectedDay("")
+        }}
+        onToDateChange={(val) => {
+          setPreset("custom")
+          setToDate(val)
+          setSelectedDay("")
+        }}
+        sortMode={sortMode}
+        onSortModeChange={setSortMode}
+        statusItems={filteredBase}
+        statusFilter={filter}
+        onStatusFilterChange={setFilter}
+        view={view}
+        onViewChange={(next) => {
+          setView(next)
+          if (next === "list") setSelectedDay("")
+        }}
+        totalCount={appointments.length}
+        visibleCount={visible.length}
+        hasActiveFilters={hasActiveFilters}
+        onClear={clearFilters}
+      />
 
       <div className={view === "calendar" ? "grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start" : ""}>
         {view === "calendar" && (
           <div className="lg:sticky lg:top-6">
-            <AppointmentsCalendar items={byStatus} selectedDay={selectedDay} onSelectDay={setSelectedDay} />
+            <AppointmentsCalendar
+              items={byStatus}
+              selectedDay={selectedDay}
+              onSelectDay={setSelectedDay}
+              dateMode={dateField === "created_at" ? "created" : "scheduled"}
+            />
           </div>
         )}
 
@@ -386,17 +485,17 @@ export default function DoctorAppointmentsPage() {
               <p className="text-ink/60 text-sm">
                 {selectedDay
                   ? t("No appointments on this date.", "በዚህ ቀን ቀጠሮ የለም።")
-                  : filter === "all"
-                    ? t("No appointments scheduled.", "ምንም ቀጠሮ የለም።")
-                    : t(`No ${filter} appointments.`, "በዚህ ምድብ ቀጠሮ የለም።")}
+                  : hasActiveFilters
+                    ? t("No appointments match your selected filters.", "ከተመረጡት ማጣሪያዎች ጋር የሚዛመድ ቀጠሮ የለም።")
+                    : t("No appointments scheduled.", "ምንም ቀጠሮ የለም።")}
               </p>
-              {selectedDay && (
+              {hasActiveFilters && (
                 <button
                   type="button"
-                  onClick={() => setSelectedDay("")}
+                  onClick={clearFilters}
                   className="text-sm font-semibold text-primary hover:underline"
                 >
-                  {t("Show all dates", "ሁሉንም ቀናት አሳይ")}
+                  {t("Clear all filters", "ሁሉንም ማጣሪያ አጽዳ")}
                 </button>
               )}
             </div>
